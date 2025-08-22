@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Cubicaje Inteligente{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-brain me-2"></i>Cubicaje Inteligente
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Configuración -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>Configuración Avanzada
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="inteligente-form">
+                        <!-- Dimensiones del Contenedor -->
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-shipping-fast me-2"></i>Contenedor
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <label for="tipo_contenedor" class="form-label">Tipo de Contenedor</label>
+                                <select class="form-select" id="tipo_contenedor" onchange="cargarDimensionesContenedor()">
+                                    <option value="20ft">20 pies estándar</option>
+                                    <option value="40ft" selected>40 pies estándar</option>
+                                    <option value="40hc">40 pies High Cube</option>
+                                    <option value="custom">Personalizado</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row" id="dimensiones-contenedor">
+                            <div class="col-4 mb-2">
+                                <label class="form-label small">Ancho</label>
+                                <input type="number" class="form-control form-control-sm" id="cont_ancho" value="235">
+                            </div>
+                            <div class="col-4 mb-2">
+                                <label class="form-label small">Largo</label>
+                                <input type="number" class="form-control form-control-sm" id="cont_largo" value="589">
+                            </div>
+                            <div class="col-4 mb-2">
+                                <label class="form-label small">Alto</label>
+                                <input type="number" class="form-control form-control-sm" id="cont_alto" value="239">
+                            </div>
+                        </div>
+
+                        <!-- Múltiples tipos de caja -->
+                        <h6 class="text-success mb-3 mt-4">
+                            <i class="fas fa-boxes me-2"></i>Tipos de Caja
+                        </h6>
+                        
+                        <div id="tipos-caja-container">
+                            <!-- Se añadirán dinámicamente -->
+                        </div>
+                        
+                        <button type="button" class="btn btn-outline-primary btn-sm w-100 mb-3" onclick="agregarTipoCaja()">
+                            <i class="fas fa-plus me-2"></i>Agregar Tipo de Caja
+                        </button>
+
+                        <!-- Restricciones -->
+                        <h6 class="text-warning mb-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Restricciones
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <label for="peso_maximo" class="form-label small">Peso Máximo (kg)</label>
+                                <input type="number" class="form-control form-control-sm" id="peso_maximo" value="28000">
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="optimizar_espacio" checked>
+                                    <label class="form-check-label small" for="optimizar_espacio">
+                                        Optimizar uso del espacio
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="considerar_orientacion" checked>
+                                    <label class="form-check-label small" for="considerar_orientacion">
+                                        Considerar orientación de cajas
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botón de Cálculo -->
+                        <button type="button" class="btn btn-primary w-100" onclick="calcularInteligente()">
+                            <i class="fas fa-magic me-2"></i>Calcular Óptimo
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resultados y Visualización -->
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-area me-2"></i>Análisis Inteligente
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="resultados-container" style="display: none;">
+                        <!-- Resumen ejecutivo -->
+                        <div class="row mb-4">
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3 bg-primary bg-opacity-10 border border-primary rounded">
+                                    <h6 class="text-primary mb-1 small">Total Cajas</h6>
+                                    <div class="h4 text-primary mb-0" id="total-cajas">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3 bg-success bg-opacity-10 border border-success rounded">
+                                    <h6 class="text-success mb-1 small">Eficiencia</h6>
+                                    <div class="h4 text-success mb-0" id="eficiencia-total">0%</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3 bg-info bg-opacity-10 border border-info rounded">
+                                    <h6 class="text-info mb-1 small">Peso Total</h6>
+                                    <div class="h4 text-info mb-0" id="peso-total">0 kg</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center mb-3">
+                                <div class="p-3 bg-warning bg-opacity-10 border border-warning rounded">
+                                    <h6 class="text-warning mb-1 small">Valor</h6>
+                                    <div class="h4 text-warning mb-0" id="valor-carga">$0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Desglose por tipo de caja -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-muted mb-3">Distribución por Tipo de Caja</h6>
+                                <div id="desglose-cajas" class="table-responsive">
+                                    <!-- Se llenará dinámicamente -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visualización 3D -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-muted mb-3">Visualización del Contenedor</h6>
+                                <div class="border rounded p-3" style="height: 300px; background: #f8f9fa;">
+                                    <div id="visualizacion-3d" style="width: 100%; height: 100%;">
+                                        <!-- Aquí iría la visualización 3D con Three.js -->
+                                        <div class="d-flex align-items-center justify-content-center h-100">
+                                            <div class="text-center">
+                                                <i class="fas fa-cube text-muted" style="font-size: 3rem; opacity: 0.3;"></i>
+                                                <p class="text-muted mt-2 small">Visualización 3D del contenedor</p>
+                                                <small class="text-muted">Se mostrará después del cálculo</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recomendaciones -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h6 class="text-muted mb-3">Recomendaciones del Sistema</h6>
+                                <div id="recomendaciones" class="alert alert-info">
+                                    <!-- Se llenarán dinámicamente -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mensaje inicial -->
+                    <div id="mensaje-inicial" class="text-center py-5">
+                        <i class="fas fa-brain text-muted" style="font-size: 4rem; opacity: 0.3;"></i>
+                        <h5 class="text-muted mt-3">Sistema de Cubicaje Inteligente</h5>
+                        <p class="text-muted">Configure los tipos de caja y restricciones, luego presione "Calcular Óptimo" para obtener la mejor distribución</p>
+                        <small class="text-muted">El sistema analizará múltiples configuraciones y sugerirá la óptima</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let tiposCajaCount = 0;
+    
+    function cargarDimensionesContenedor() {
+        const tipo = document.getElementById('tipo_contenedor').value;
+        const dimensiones = {
+            '20ft': { ancho: 235, largo: 589, alto: 239 },
+            '40ft': { ancho: 235, largo: 1203, alto: 239 },
+            '40hc': { ancho: 235, largo: 1203, alto: 269 },
+            'custom': { ancho: 235, largo: 589, alto: 239 }
+        };
+        
+        if (dimensiones[tipo]) {
+            document.getElementById('cont_ancho').value = dimensiones[tipo].ancho;
+            document.getElementById('cont_largo').value = dimensiones[tipo].largo;
+            document.getElementById('cont_alto').value = dimensiones[tipo].alto;
+            
+            // Deshabilitar inputs si no es personalizado
+            const disabled = tipo !== 'custom';
+            document.getElementById('cont_ancho').disabled = disabled;
+            document.getElementById('cont_largo').disabled = disabled;
+            document.getElementById('cont_alto').disabled = disabled;
+        }
+    }
+    
+    function agregarTipoCaja() {
+        tiposCajaCount++;
+        const container = document.getElementById('tipos-caja-container');
+        
+        const div = document.createElement('div');
+        div.className = 'border rounded p-3 mb-3';
+        div.id = 'tipo-caja-' + tiposCajaCount;
+        
+        div.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Tipo de Caja ${tiposCajaCount}</h6>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="eliminarTipoCaja(${tiposCajaCount})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            <div class="row">
+                <div class="col-3 mb-2">
+                    <label class="form-label small">Ancho (cm)</label>
+                    <input type="number" class="form-control form-control-sm" id="caja_ancho_${tiposCajaCount}" step="0.01">
+                </div>
+                <div class="col-3 mb-2">
+                    <label class="form-label small">Largo (cm)</label>
+                    <input type="number" class="form-control form-control-sm" id="caja_largo_${tiposCajaCount}" step="0.01">
+                </div>
+                <div class="col-3 mb-2">
+                    <label class="form-label small">Alto (cm)</label>
+                    <input type="number" class="form-control form-control-sm" id="caja_alto_${tiposCajaCount}" step="0.01">
+                </div>
+                <div class="col-3 mb-2">
+                    <label class="form-label small">Peso (kg)</label>
+                    <input type="number" class="form-control form-control-sm" id="caja_peso_${tiposCajaCount}" step="0.01">
+                </div>
+                <div class="col-6 mb-2">
+                    <label class="form-label small">Cantidad Disponible</label>
+                    <input type="number" class="form-control form-control-sm" id="caja_cantidad_${tiposCajaCount}" value="100">
+                </div>
+                <div class="col-6 mb-2">
+                    <label class="form-label small">Valor Unitario ($)</label>
+                    <input type="number" class="form-control form-control-sm" id="caja_valor_${tiposCajaCount}" step="0.01">
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(div);
+    }
+    
+    function eliminarTipoCaja(id) {
+        const elemento = document.getElementById('tipo-caja-' + id);
+        if (elemento) {
+            elemento.remove();
+        }
+    }
+    
+    function calcularInteligente() {
+        // Obtener dimensiones del contenedor
+        const contAncho = parseFloat(document.getElementById('cont_ancho').value) || 0;
+        const contLargo = parseFloat(document.getElementById('cont_largo').value) || 0;
+        const contAlto = parseFloat(document.getElementById('cont_alto').value) || 0;
+        const pesoMaximo = parseFloat(document.getElementById('peso_maximo').value) || 28000;
+        
+        // Obtener tipos de caja
+        const tiposCaja = obtenerTiposCaja();
+        
+        if (tiposCaja.length === 0) {
+            alert('Por favor agregue al menos un tipo de caja');
+            return;
+        }
+        
+        // Realizar cálculos (algoritmo simplificado)
+        const resultado = algoritmoOptimizacion(contAncho, contLargo, contAlto, tiposCaja, pesoMaximo);
+        
+        // Mostrar resultados
+        mostrarResultados(resultado);
+        
+        // Mostrar contenedor de resultados
+        document.getElementById('resultados-container').style.display = 'block';
+        document.getElementById('mensaje-inicial').style.display = 'none';
+    }
+    
+    function obtenerTiposCaja() {
+        const tipos = [];
+        for (let i = 1; i <= tiposCajaCount; i++) {
+            const elemento = document.getElementById('tipo-caja-' + i);
+            if (elemento) {
+                const ancho = parseFloat(document.getElementById('caja_ancho_' + i).value) || 0;
+                const largo = parseFloat(document.getElementById('caja_largo_' + i).value) || 0;
+                const alto = parseFloat(document.getElementById('caja_alto_' + i).value) || 0;
+                const peso = parseFloat(document.getElementById('caja_peso_' + i).value) || 0;
+                const cantidad = parseInt(document.getElementById('caja_cantidad_' + i).value) || 0;
+                const valor = parseFloat(document.getElementById('caja_valor_' + i).value) || 0;
+                
+                if (ancho > 0 && largo > 0 && alto > 0) {
+                    tipos.push({
+                        id: i,
+                        ancho, largo, alto, peso, cantidad, valor,
+                        volumen: (ancho * largo * alto) / 1000000
+                    });
+                }
+            }
+        }
+        return tipos;
+    }
+    
+    function algoritmoOptimizacion(contAncho, contLargo, contAlto, tiposCaja, pesoMaximo) {
+        const volContenedor = (contAncho * contLargo * contAlto) / 1000000;
+        let mejorCombinacion = [];
+        let mejorEficiencia = 0;
+        let totalCajas = 0;
+        let pesoTotal = 0;
+        let valorTotal = 0;
+        
+        // Algoritmo greedy simplificado: ordenar por densidad de valor
+        tiposCaja.sort((a, b) => (b.valor / b.volumen) - (a.valor / a.volumen));
+        
+        let volumenUsado = 0;
+        for (const tipo of tiposCaja) {
+            const maxPorVolumen = Math.floor((volContenedor - volumenUsado) / tipo.volumen);
+            const maxPorPeso = Math.floor((pesoMaximo - pesoTotal) / tipo.peso);
+            const maxPorDisponibilidad = tipo.cantidad;
+            
+            const cantidadOptima = Math.min(maxPorVolumen, maxPorPeso, maxPorDisponibilidad);
+            
+            if (cantidadOptima > 0) {
+                mejorCombinacion.push({
+                    tipo: tipo,
+                    cantidad: cantidadOptima,
+                    volumenUsado: cantidadOptima * tipo.volumen,
+                    pesoUsado: cantidadOptima * tipo.peso,
+                    valorGenerado: cantidadOptima * tipo.valor
+                });
+                
+                volumenUsado += cantidadOptima * tipo.volumen;
+                pesoTotal += cantidadOptima * tipo.peso;
+                valorTotal += cantidadOptima * tipo.valor;
+                totalCajas += cantidadOptima;
+            }
+        }
+        
+        mejorEficiencia = (volumenUsado / volContenedor) * 100;
+        
+        return {
+            combinacion: mejorCombinacion,
+            totalCajas,
+            eficiencia: mejorEficiencia,
+            pesoTotal,
+            valorTotal,
+            volumenUsado,
+            volumenTotal: volContenedor
+        };
+    }
+    
+    function mostrarResultados(resultado) {
+        // Actualizar resumen
+        document.getElementById('total-cajas').textContent = resultado.totalCajas.toLocaleString();
+        document.getElementById('eficiencia-total').textContent = resultado.eficiencia.toFixed(1) + '%';
+        document.getElementById('peso-total').textContent = resultado.pesoTotal.toLocaleString() + ' kg';
+        document.getElementById('valor-carga').textContent = '$' + resultado.valorTotal.toLocaleString();
+        
+        // Crear tabla de desglose
+        const desglose = document.getElementById('desglose-cajas');
+        let tablaHTML = `
+            <table class="table table-sm">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Dimensiones</th>
+                        <th>Cantidad</th>
+                        <th>Volumen</th>
+                        <th>Peso</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        resultado.combinacion.forEach((item, index) => {
+            tablaHTML += `
+                <tr>
+                    <td>Tipo ${item.tipo.id}</td>
+                    <td class="small">${item.tipo.ancho}×${item.tipo.largo}×${item.tipo.alto} cm</td>
+                    <td><span class="badge bg-primary">${item.cantidad}</span></td>
+                    <td>${item.volumenUsado.toFixed(3)} m³</td>
+                    <td>${item.pesoUsado.toFixed(0)} kg</td>
+                    <td>$${item.valorGenerado.toLocaleString()}</td>
+                </tr>
+            `;
+        });
+        
+        tablaHTML += '</tbody></table>';
+        desglose.innerHTML = tablaHTML;
+        
+        // Generar recomendaciones
+        const recomendaciones = document.getElementById('recomendaciones');
+        let textoRecomendaciones = '<strong>Recomendaciones del Sistema:</strong><br>';
+        
+        if (resultado.eficiencia > 90) {
+            textoRecomendaciones += '• Excelente eficiencia de empaque lograda.<br>';
+        } else if (resultado.eficiencia > 75) {
+            textoRecomendaciones += '• Buena eficiencia. Considere optimizar la combinación de cajas.<br>';
+        } else {
+            textoRecomendaciones += '• Eficiencia mejorable. Revise las dimensiones y tipos de caja.<br>';
+        }
+        
+        if (resultado.pesoTotal < parseFloat(document.getElementById('peso_maximo').value) * 0.8) {
+            textoRecomendaciones += '• Se puede agregar más carga sin exceder el peso máximo.<br>';
+        }
+        
+        textoRecomendaciones += `• Espacio libre: ${(resultado.volumenTotal - resultado.volumenUsado).toFixed(3)} m³`;
+        
+        recomendaciones.innerHTML = textoRecomendaciones;
+    }
+    
+    // Inicializar con un tipo de caja por defecto
+    document.addEventListener('DOMContentLoaded', function() {
+        cargarDimensionesContenedor();
+        agregarTipoCaja(); // Agregar primer tipo de caja
+    });
+</script>
+{% endblock %}

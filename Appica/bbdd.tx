@@ -1,0 +1,113 @@
+-- Crear la base de datos ica_seguimiento
+CREATE DATABASE IF NOT EXISTS ica_seguimiento;
+USE ica_seguimiento;
+
+select * from usuarios;
+
+-- Crear tabla de usuarios
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    nombre VARCHAR(100),
+    nombre_completo VARCHAR(150),
+    email VARCHAR(100),
+    rol ENUM('ADMINISTRADOR', 'USUARIO', 'OPERADOR') DEFAULT 'USUARIO',
+    activo TINYINT(1) DEFAULT 1,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+select * from usuarios;
+
+-- Crear tabla de tipos de caja
+CREATE TABLE IF NOT EXISTS tipos_caja (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT
+);
+
+-- Crear tabla de clientes
+CREATE TABLE IF NOT EXISTS clientes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(200) NOT NULL,
+    ancho DECIMAL(10,2) NOT NULL,
+    ancho_adicional DECIMAL(10,2) DEFAULT 0,
+    largo DECIMAL(10,2) NOT NULL,
+    alto DECIMAL(10,2) NOT NULL,
+    tipo_caja VARCHAR(100),
+    cantidad_cajas_estiba INT NOT NULL,
+    ancho_total DECIMAL(10,2),
+    volumen_m3 DECIMAL(15,6),
+    peso_volumetrico DECIMAL(15,2),
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Crear tabla de procesos
+CREATE TABLE IF NOT EXISTS procesos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(200) NOT NULL,
+    fecha_proceso DATE,
+    usuario_creador INT,
+    estado ENUM('EN_PROCESO', 'COMPLETADO', 'CANCELADO') DEFAULT 'EN_PROCESO',
+    observaciones TEXT,
+    
+    -- Campos específicos del proceso
+    orden_pedido_check TINYINT(1) DEFAULT 0,
+    orden_pedido_cultivos JSON,
+    orden_pedido_novedades TEXT,
+    solicitud_ica_check TINYINT(1) DEFAULT 0,
+    solicitud_ica_nombre VARCHAR(200),
+    solicitud_ica_cedula VARCHAR(50),
+    solicitud_fugran_check TINYINT(1) DEFAULT 0,
+    check_carga TEXT,
+    check_carga_novedades TEXT,
+    fumigacion_check TINYINT(1) DEFAULT 0,
+    fumigacion_observaciones TEXT,
+    documentacion_lista_check TINYINT(1) DEFAULT 0,
+    documentacion_lista_observacion TEXT,
+    aprobado_completo TINYINT(1) DEFAULT 0,
+    refumigacion_check TINYINT(1) DEFAULT 0,
+    retirada_carga_check TINYINT(1) DEFAULT 0,
+    proceso_vcc_check TINYINT(1) DEFAULT 0,
+    proceso_vcc_observaciones TEXT,
+    recepcion_aeropuerto_check TINYINT(1) DEFAULT 0,
+    recepcion_aeropuerto_novedades TEXT,
+    check_final TINYINT(1) DEFAULT 0,
+    rechazos JSON,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_creador) REFERENCES usuarios(id)
+);
+
+-- Crear tabla de tipos de documento
+CREATE TABLE IF NOT EXISTS tipos_documento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT
+);
+
+-- Crear tabla de documentos
+CREATE TABLE IF NOT EXISTS documentos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_documento VARCHAR(200) NOT NULL,
+    tipo_documento INT,
+    fecha_proceso DATE,
+    archivo_path VARCHAR(500),
+    usuario_subida INT,
+    proceso_id INT,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (tipo_documento) REFERENCES tipos_documento(id),
+    FOREIGN KEY (usuario_subida) REFERENCES usuarios(id),
+    FOREIGN KEY (proceso_id) REFERENCES procesos(id)
+);
+
+-- Crear tabla de notificaciones
+CREATE TABLE IF NOT EXISTS notificaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    mensaje TEXT NOT NULL,
+    usuario_id INT,
+    user_id INT, -- Campo adicional que usa el código
+    fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    leida TINYINT(1) DEFAULT 0,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (user_id) REFERENCES usuarios(id)
+);

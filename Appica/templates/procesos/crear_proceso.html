@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Proceso - ICA Seguimiento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Crear Nuevo Proceso
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Creación -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Información Básica del Proceso
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="form-crear-proceso">
+                        <!-- Información del Proceso -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Paso 1:</strong> Ingrese el nombre y fecha del proceso. 
+                                    Después podrá agregar los detalles de cubicaje y clientes.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label for="nombre" class="form-label">
+                                    <i class="fas fa-tag me-2"></i>Nombre del Proceso *
+                                </label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" 
+                                       placeholder="Ej: Exportación Contenedor 40HC - Cliente ABC" 
+                                       required maxlength="200">
+                                <div class="form-text">
+                                    Ingrese un nombre descriptivo para identificar este proceso
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="fecha_proceso" class="form-label">
+                                    <i class="fas fa-calendar-alt me-2"></i>Fecha del Proceso *
+                                </label>
+                                <input type="date" class="form-control" id="fecha_proceso" name="fecha_proceso" 
+                                       value="{{ fecha_hoy }}" required>
+                                <div class="form-text">
+                                    Fecha en que se ejecuta el proceso
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Información Adicional -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6 class="text-primary mb-3">
+                                            <i class="fas fa-lightbulb me-2"></i>¿Qué sucede después?
+                                        </h6>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="d-flex align-items-start mb-2">
+                                                    <i class="fas fa-arrow-right text-success me-2 mt-1"></i>
+                                                    <div>
+                                                        <strong>Paso 2:</strong> Configurar cubicajes<br>
+                                                        <small class="text-muted">Agregar clientes y calcular volúmenes/porcentajes</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="d-flex align-items-start mb-2">
+                                                    <i class="fas fa-arrow-right text-warning me-2 mt-1"></i>
+                                                    <div>
+                                                        <strong>Paso 3:</strong> Completar proceso<br>
+                                                        <small class="text-muted">Finalizar y generar documentación</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{{ url_for('procesos') }}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Volver a Procesos
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Crear Proceso
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Procesos Recientes (Sidebar) -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Procesos Recientes
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="stats-item">
+                                <i class="fas fa-clipboard-list text-primary fa-2x mb-2"></i>
+                                <div class="h4 text-primary mb-0">{{ total_procesos or 0 }}</div>
+                                <div class="text-muted small">Total Procesos</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-item">
+                                <i class="fas fa-clock text-warning fa-2x mb-2"></i>
+                                <div class="h4 text-warning mb-0">{{ procesos_en_proceso or 0 }}</div>
+                                <div class="text-muted small">En Proceso</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-item">
+                                <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                                <div class="h4 text-success mb-0">{{ procesos_completados or 0 }}</div>
+                                <div class="text-muted small">Completados</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-item">
+                                <i class="fas fa-calendar text-info fa-2x mb-2"></i>
+                                <div class="h4 text-info mb-0">{{ procesos_hoy or 0 }}</div>
+                                <div class="text-muted small">Hoy</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-focus en el nombre del proceso
+        document.getElementById('nombre').focus();
+        
+        // Establecer fecha actual por defecto
+        const fechaProceso = document.getElementById('fecha_proceso');
+        if (!fechaProceso.value) {
+            const today = new Date().toISOString().split('T')[0];
+            fechaProceso.value = today;
+        }
+        
+        // Validación del formulario
+        const form = document.getElementById('form-crear-proceso');
+        form.addEventListener('submit', function(e) {
+            const nombre = document.getElementById('nombre').value.trim();
+            const fecha = document.getElementById('fecha_proceso').value;
+            
+            if (!nombre) {
+                e.preventDefault();
+                alert('Por favor ingrese el nombre del proceso');
+                document.getElementById('nombre').focus();
+                return;
+            }
+            
+            if (nombre.length < 5) {
+                e.preventDefault();
+                alert('El nombre del proceso debe tener al menos 5 caracteres');
+                document.getElementById('nombre').focus();
+                return;
+            }
+            
+            if (!fecha) {
+                e.preventDefault();
+                alert('Por favor seleccione la fecha del proceso');
+                document.getElementById('fecha_proceso').focus();
+                return;
+            }
+            
+            // Confirmar creación
+            const confirmacion = confirm(`¿Crear el proceso "${nombre}" para la fecha ${fecha}?`);
+            if (!confirmacion) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+{% endblock %}

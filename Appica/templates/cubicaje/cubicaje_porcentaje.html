@@ -1,0 +1,555 @@
+{% extends "base.html" %}
+
+{% block title %}Cubicaje por Porcentaje{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-percent me-2"></i>Cubicaje por Porcentaje - Sistema de Estibas
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Panel de Control -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>Configuración del Sistema
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Configuración del Contenedor -->
+                    <h6 class="text-primary mb-3">
+                        <i class="fas fa-box me-2"></i>Configuración del Contenedor
+                    </h6>
+                    
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label for="vol_contenedor" class="form-label">Volumen Total Contenedor (m³)</label>
+                            <input type="number" class="form-control" id="vol_contenedor" value="21.5" step="0.1" onchange="recalcularPorcentajes()">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="vol_estiba" class="form-label">Volumen 8 Estibas (m³)</label>
+                            <input type="number" class="form-control" id="vol_estiba" value="18.4" step="0.1" readonly>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="vol_una_estiba" class="form-label">Volumen 1 Estiba (m³)</label>
+                            <input type="number" class="form-control" id="vol_una_estiba" value="2.3" step="0.1" readonly>
+                        </div>
+                    </div>
+
+                    <!-- Información del Sistema -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <strong><i class="fas fa-info-circle me-2"></i>Sistema:</strong> Máximo <strong>8 estibas</strong><br>
+                                <small>Los porcentajes se calculan dinámicamente según las cajas por estiba de cada cliente.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selector de Clientes -->
+                    <h6 class="text-success mb-3">
+                        <i class="fas fa-users me-2"></i>Agregar Cliente
+                    </h6>
+                    
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label for="cliente_select" class="form-label">Cliente</label>
+                            <select class="form-select" id="cliente_select">
+                                <option value="">Cargando clientes...</option>
+                            </select>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label for="cantidad_cajas" class="form-label">Cantidad de Cajas</label>
+                            <input type="number" class="form-control" id="cantidad_cajas" min="1" value="1" placeholder="Ingrese cantidad">
+                        </div>
+                        <div class="col-12">
+                            <button type="button" class="btn btn-success w-100" onclick="agregarClienteATabla()">
+                                <i class="fas fa-plus me-2"></i>Agregar a Tabla
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Resumen -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-primary mb-3">
+                                        <i class="fas fa-chart-pie me-2"></i>Resumen Total
+                                    </h6>
+                                    <div class="row">
+                                        <div class="col-4">
+                                            <div class="h5 text-primary mb-0" id="total-cajas">0</div>
+                                            <small class="text-muted">Cajas</small>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="h5 text-success mb-0" id="total-porcentaje">0%</div>
+                                            <small class="text-muted">% Contenedor</small>
+                                        </div>
+                                        <div class="col-4">
+                                            <div class="h5 text-warning mb-0" id="estibas-usadas">0</div>
+                                            <small class="text-muted">Estibas</small>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar bg-success" id="progress-estibas" role="progressbar" style="width: 0%">
+                                                0/8 Estibas
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-12">
+                                            <div class="h5 text-warning mb-0" id="estibas-restantes">8</div>
+                                            <small class="text-muted">Estibas Restantes</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Dinámica de Cubicaje -->
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>Tabla de Cubicaje por Porcentaje
+                    </h5>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="limpiarTabla()" title="Limpiar toda la tabla">
+                        <i class="fas fa-trash me-2"></i>Limpiar Todo
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped" id="tabla-cubicaje">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Cantidad<br>Cajas</th>
+                                    <th>Cajas por<br>Estiba</th>
+                                    <th>% de Caja<br>(B6)</th>
+                                    <th>% en Contenedor<br>(D6)</th>
+                                    <th>Cantidad de<br>Estibas Usadas</th>
+                                    <th>Volumen<br>Total (m³)</th>
+                                    <th>Peso<br>Total (kg)</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-cubicaje-body">
+                                <tr id="fila-vacia">
+                                    <td colspan="9" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-3x mb-2"></i><br>
+                                        No hay clientes agregados. Seleccione un cliente y presione "Agregar a Tabla".
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Alertas -->
+                    <div id="alertas-container" class="mt-3">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let clientesEnTabla = [];
+    let clientesDisponibles = [];
+    const MAX_ESTIBAS = 8;
+    const VOL_8_ESTIBAS = 18.4;
+    const VOL_1_ESTIBA = 2.3;
+    
+    // Cargar clientes al iniciar la página
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('=== CUBICAJE PORCENTAJE INICIADO ===');
+        cargarClientes();
+    });
+    
+    // Cargar lista de clientes desde la base de datos
+    async function cargarClientes() {
+        try {
+            console.log('1. Cargando clientes desde API...');
+            const response = await fetch('/api/clientes');
+            console.log('2. Respuesta:', response.status);
+            
+            if (response.ok) {
+                clientesDisponibles = await response.json();
+                console.log('3. Clientes obtenidos:', clientesDisponibles);
+                
+                const select = document.getElementById('cliente_select');
+                if (!select) {
+                    console.error('ERROR: No se encontró el elemento cliente_select');
+                    return;
+                }
+                
+                select.innerHTML = '<option value="">Seleccione un cliente...</option>';
+                
+                if (clientesDisponibles.length === 0) {
+                    console.warn('4. No hay clientes en la base de datos');
+                    select.innerHTML = '<option value="">⚠️ No hay clientes - Crear cliente primero</option>';
+                    return;
+                }
+                
+                console.log('4. Agregando clientes al select...');
+                clientesDisponibles.forEach((cliente, index) => {
+                    const option = document.createElement('option');
+                    option.value = cliente.id;
+                    
+                    // Información completa del cliente
+                    const infoCajasPorEstiba = cliente.cantidad_cajas_estiba ? ` - ${cliente.cantidad_cajas_estiba} cajas/estiba` : ' - ⚠️ Sin info estiba';
+                    option.textContent = `${cliente.nombre} (${cliente.ancho}×${cliente.largo}×${cliente.alto}mm)${infoCajasPorEstiba}`;
+                    
+                    select.appendChild(option);
+                    console.log(`   ✓ ${cliente.nombre} (ID: ${cliente.id})`);
+                });
+                
+                console.log('✅ Clientes cargados exitosamente:', clientesDisponibles.length);
+            } else {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+        } catch (error) {
+            console.error('❌ ERROR al cargar clientes:', error);
+            
+            const select = document.getElementById('cliente_select');
+            if (select) {
+                select.innerHTML = '<option value="">❌ Error - Recargue la página</option>';
+            }
+        }
+    }
+    
+    function agregarClienteATabla() {
+        const clienteId = document.getElementById('cliente_select').value;
+        const cantidad = parseInt(document.getElementById('cantidad_cajas').value) || 1;
+        
+        console.log('🔄 Agregando cliente ID:', clienteId, 'Cantidad:', cantidad);
+        
+        // Validaciones
+        if (!clienteId) {
+            alert('Por favor seleccione un cliente');
+            return;
+        }
+        
+        if (cantidad <= 0) {
+            alert('La cantidad debe ser mayor a 0');
+            return;
+        }
+        
+        const cliente = clientesDisponibles.find(c => c.id == clienteId);
+        if (!cliente) {
+            alert('Cliente no encontrado');
+            return;
+        }
+        
+        console.log('📋 Cliente encontrado:', cliente);
+        
+        // Verificar si ya está en la tabla
+        const clienteExistente = clientesEnTabla.find(c => c.id == clienteId);
+        if (clienteExistente) {
+            alert('Este cliente ya está en la tabla. Use "Editar" para cambiar la cantidad.');
+            return;
+        }
+        
+        // Verificar que tenga cantidad_cajas_estiba
+        if (!cliente.cantidad_cajas_estiba || cliente.cantidad_cajas_estiba <= 0) {
+            alert('ERROR: Este cliente no tiene configurada la cantidad de cajas por estiba.\nPor favor edite el cliente primero.');
+            console.error('❌ Cliente sin cantidad_cajas_estiba:', cliente);
+            return;
+        }
+        
+        // Calcular porcentajes usando fórmulas Excel adaptadas
+        const volContenedor = parseFloat(document.getElementById('vol_contenedor').value) || 21.5;
+        
+        // Fórmula Excel exacta: =((($K$5/(8*C6))*100)/$K$5)+0,02
+        // K5 = 18.4 (volumen de 8 estibas = 100%), C6 = cantidad_cajas_estiba (específica del cliente)
+        // Calculada: ((18.4/(8*cantidad_cajas_estiba))*100)/18.4 = 100/(8*cantidad_cajas_estiba) = 12.5/cantidad_cajas_estiba
+        const vol8Estibas = 18.4; // Este es el 100% del espacio útil
+        const porcentajeCaja = (((vol8Estibas / (8 * cliente.cantidad_cajas_estiba)) * 100) / vol8Estibas) + 0.02;
+        
+        // % en contenedor = % de caja * cantidad
+        const porcentajeContenedor = porcentajeCaja * cantidad;
+        
+        // Cantidad de estibas = % contenedor ÷ 12.5 (12.5% = 1 estiba)
+        const cantidadEstibas = porcentajeContenedor / 12.5;
+        
+        // Volumen y peso totales
+        const volumenTotal = cliente.volumen_m3 * cantidad;
+        const pesoTotal = cliente.peso_volumetrico * cantidad;
+        
+        console.log('🔢 Cálculos realizados:', {
+            porcentajeCaja: porcentajeCaja.toFixed(4),
+            porcentajeContenedor: porcentajeContenedor.toFixed(4),
+            cantidadEstibas: cantidadEstibas.toFixed(2),
+            volumenTotal: volumenTotal.toFixed(6),
+            pesoTotal: pesoTotal.toFixed(2)
+        });
+        
+        // Agregar cliente a la tabla
+        const clienteTabla = {
+            ...cliente,
+            cantidad: cantidad,
+            porcentaje_caja: porcentajeCaja,
+            porcentaje_contenedor: porcentajeContenedor,
+            cantidad_estibas: cantidadEstibas,
+            volumen_total: volumenTotal,
+            peso_total: pesoTotal
+        };
+        
+        clientesEnTabla.push(clienteTabla);
+        actualizarTabla();
+        
+        // Limpiar selección
+        document.getElementById('cliente_select').value = '';
+        document.getElementById('cantidad_cajas').value = '1';
+        
+        console.log('✅ Cliente agregado a la tabla exitosamente');
+    }
+    
+    function eliminarCliente(clienteId) {
+        const cliente = clientesEnTabla.find(c => c.id == clienteId);
+        if (!cliente) return;
+        
+        if (confirm(`¿Está seguro de eliminar "${cliente.nombre}" de la tabla?`)) {
+            clientesEnTabla = clientesEnTabla.filter(c => c.id != clienteId);
+            actualizarTabla();
+            console.log('🗑️ Cliente eliminado:', cliente.nombre);
+        }
+    }
+    
+    function editarCantidad(clienteId) {
+        const cliente = clientesEnTabla.find(c => c.id == clienteId);
+        if (!cliente) return;
+        
+        const nuevaCantidad = prompt(`Ingrese nueva cantidad para ${cliente.nombre}:`, cliente.cantidad);
+        if (nuevaCantidad && !isNaN(nuevaCantidad) && parseInt(nuevaCantidad) > 0) {
+            const cantidad = parseInt(nuevaCantidad);
+            const volContenedor = parseFloat(document.getElementById('vol_contenedor').value) || 21.5;
+            
+            // Recalcular con nueva cantidad usando fórmula Excel exacta
+            cliente.cantidad = cantidad;
+            // Fórmula Excel: =((($K$5/(8*C6))*100)/$K$5)+0,02 donde K5=18.4 (8 estibas), C6=cantidad_cajas_estiba del cliente
+            const vol8Estibas = 18.4;
+            cliente.porcentaje_caja = (((vol8Estibas / (8 * cliente.cantidad_cajas_estiba)) * 100) / vol8Estibas) + 0.02;
+            cliente.porcentaje_contenedor = cliente.porcentaje_caja * cantidad;
+            // Cantidad de estibas = % contenedor ÷ 12.5 (12.5% = 1 estiba)
+            cliente.cantidad_estibas = cliente.porcentaje_contenedor / 12.5;
+            cliente.volumen_total = cliente.volumen_m3 * cantidad;
+            cliente.peso_total = cliente.peso_volumetrico * cantidad;
+            
+            actualizarTabla();
+            console.log('✏️ Cantidad editada para:', cliente.nombre, 'Nueva cantidad:', cantidad);
+        }
+    }
+    
+    function actualizarTabla() {
+        const tbody = document.getElementById('tabla-cubicaje-body');
+        const filaVacia = document.getElementById('fila-vacia');
+        
+        // Limpiar filas existentes
+        const filasExistentes = tbody.querySelectorAll('tr:not(#fila-vacia)');
+        filasExistentes.forEach(fila => fila.remove());
+        
+        if (clientesEnTabla.length === 0) {
+            filaVacia.style.display = '';
+            actualizarTotales();
+            return;
+        }
+        
+        filaVacia.style.display = 'none';
+        
+        // Agregar filas de clientes
+        clientesEnTabla.forEach(cliente => {
+            const fila = document.createElement('tr');
+            fila.innerHTML = `
+                <td class="fw-bold">${cliente.nombre}</td>
+                <td class="text-center">
+                    <span class="badge bg-primary" onclick="editarCantidad(${cliente.id})" style="cursor: pointer;" title="Clic para editar">
+                        ${cliente.cantidad}
+                    </span>
+                </td>
+                <td class="text-center">
+                    <span class="badge bg-info">${cliente.cantidad_cajas_estiba}</span>
+                </td>
+                <td class="text-center fw-bold">${cliente.porcentaje_caja.toFixed(4)}%</td>
+                <td class="text-center fw-bold">${cliente.porcentaje_contenedor.toFixed(4)}%</td>
+                <td class="text-center">
+                    <span class="badge bg-warning">${cliente.cantidad_estibas.toFixed(2)}</span>
+                </td>
+                <td class="text-end">${cliente.volumen_total.toFixed(6)}</td>
+                <td class="text-end fw-bold">${cliente.peso_total.toFixed(2)}</td>
+                <td class="text-center">
+                    <button class="btn btn-danger btn-sm" onclick="eliminarCliente(${cliente.id})" title="Eliminar cliente">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(fila);
+        });
+        
+        actualizarTotales();
+        mostrarAlertas();
+    }
+    
+    function actualizarTotales() {
+        const totalCajas = clientesEnTabla.reduce((sum, c) => sum + c.cantidad, 0);
+        const totalPorcentaje = clientesEnTabla.reduce((sum, c) => sum + c.porcentaje_contenedor, 0);
+        const totalEstibas = clientesEnTabla.reduce((sum, c) => sum + c.cantidad_estibas, 0);
+        const estibasRestantes = MAX_ESTIBAS - totalEstibas;
+        
+        // Actualizar displays
+        document.getElementById('total-cajas').textContent = totalCajas;
+        document.getElementById('total-porcentaje').textContent = totalPorcentaje.toFixed(2) + '%';
+        document.getElementById('estibas-usadas').textContent = totalEstibas.toFixed(2);
+        document.getElementById('estibas-restantes').textContent = Math.max(0, estibasRestantes).toFixed(2);
+        
+        // Actualizar barra de progreso
+        const progressBar = document.getElementById('progress-estibas');
+        const porcentajeEstibas = (totalEstibas / MAX_ESTIBAS) * 100;
+        const porcentajeMostrar = Math.min(100, porcentajeEstibas);
+        
+        progressBar.style.width = porcentajeMostrar + '%';
+        progressBar.textContent = `${totalEstibas.toFixed(1)}/${MAX_ESTIBAS} Estibas`;
+        
+        // Cambiar color según ocupación
+        progressBar.className = 'progress-bar';
+        if (totalEstibas > MAX_ESTIBAS) {
+            progressBar.classList.add('bg-danger');
+        } else if (totalEstibas > MAX_ESTIBAS * 0.9) {
+            progressBar.classList.add('bg-warning');
+        } else {
+            progressBar.classList.add('bg-success');
+        }
+    }
+    
+    function mostrarAlertas() {
+        const alertasContainer = document.getElementById('alertas-container');
+        const totalEstibas = clientesEnTabla.reduce((sum, c) => sum + c.cantidad_estibas, 0);
+        const totalPorcentaje = clientesEnTabla.reduce((sum, c) => sum + c.porcentaje_contenedor, 0);
+        
+        alertasContainer.innerHTML = '';
+        
+        if (clientesEnTabla.length === 0) return;
+        
+        if (totalEstibas > MAX_ESTIBAS) {
+            // EXCESO DE ESTIBAS - Alerta crítica
+            const excesoEstibas = totalEstibas - MAX_ESTIBAS;
+            alertasContainer.innerHTML = `
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>¡EXCESO DE ESTIBAS!</strong> 
+                    Se necesitan <strong>${totalEstibas.toFixed(2)} estibas</strong> pero el máximo es <strong>${MAX_ESTIBAS}</strong>.
+                    <br><strong>Exceso:</strong> ${excesoEstibas.toFixed(2)} estibas (${((excesoEstibas/MAX_ESTIBAS)*100).toFixed(1)}%)
+                    <br><small>Reduzca la cantidad de cajas o use múltiples contenedores.</small>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        } else if (totalEstibas > MAX_ESTIBAS * 0.9) {
+            // CERCA DEL LÍMITE - Alerta advertencia
+            const estibasRestantes = MAX_ESTIBAS - totalEstibas;
+            alertasContainer.innerHTML = `
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>Cerca del límite de estibas</strong> 
+                    Usando <strong>${totalEstibas.toFixed(2)}/${MAX_ESTIBAS}</strong> estibas
+                    <br>Restantes: <strong>${estibasRestantes.toFixed(2)} estibas</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        } else if (totalEstibas > MAX_ESTIBAS * 0.7) {
+            // BUEN USO - Alerta éxito
+            const estibasRestantes = MAX_ESTIBAS - totalEstibas;
+            alertasContainer.innerHTML = `
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Buen aprovechamiento de estibas</strong> 
+                    Usando <strong>${totalEstibas.toFixed(2)}/${MAX_ESTIBAS}</strong> estibas (${((totalEstibas/MAX_ESTIBAS)*100).toFixed(1)}%)
+                    <br>Disponibles: <strong>${estibasRestantes.toFixed(2)} estibas</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        } else {
+            // BAJO USO - Alerta informativa
+            const estibasRestantes = MAX_ESTIBAS - totalEstibas;
+            alertasContainer.innerHTML = `
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Capacidad disponible</strong> 
+                    Usando <strong>${totalEstibas.toFixed(2)}/${MAX_ESTIBAS}</strong> estibas (${((totalEstibas/MAX_ESTIBAS)*100).toFixed(1)}%)
+                    <br>Puede agregar más carga: <strong>${estibasRestantes.toFixed(2)} estibas disponibles</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+    }
+    
+    function recalcularPorcentajes() {
+        if (clientesEnTabla.length === 0) return;
+        
+        const volContenedor = parseFloat(document.getElementById('vol_contenedor').value) || 21.5;
+        
+        // Recalcular todos los clientes con fórmula Excel exacta
+        clientesEnTabla.forEach(cliente => {
+            // Fórmula Excel: =((($K$5/(8*C6))*100)/$K$5)+0,02 donde K5=18.4 (8 estibas), C6=cantidad_cajas_estiba del cliente
+            const vol8Estibas = 18.4;
+            cliente.porcentaje_caja = (((vol8Estibas / (8 * cliente.cantidad_cajas_estiba)) * 100) / vol8Estibas) + 0.02;
+            cliente.porcentaje_contenedor = cliente.porcentaje_caja * cliente.cantidad;
+            // Cantidad de estibas = % contenedor ÷ 12.5 (12.5% = 1 estiba)
+            cliente.cantidad_estibas = cliente.porcentaje_contenedor / 12.5;
+        });
+        
+        actualizarTabla();
+        console.log('🔄 Porcentajes recalculados con nuevo volumen:', volContenedor);
+    }
+    
+    function limpiarTabla() {
+        if (clientesEnTabla.length === 0) {
+            alert('La tabla ya está vacía');
+            return;
+        }
+        
+        if (confirm('¿Está seguro de limpiar toda la tabla? Se eliminarán todos los clientes.')) {
+            clientesEnTabla = [];
+            actualizarTabla();
+            
+            // Mostrar mensaje de confirmación
+            const alertasContainer = document.getElementById('alertas-container');
+            alertasContainer.innerHTML = `
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Tabla limpiada exitosamente.</strong> Todos los clientes han sido eliminados.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                const alert = alertasContainer.querySelector('.alert-success');
+                if (alert) alert.remove();
+            }, 3000);
+            
+            console.log('🧹 Tabla limpiada completamente');
+        }
+    }
+</script>
+{% endblock %}

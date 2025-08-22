@@ -1,0 +1,1137 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Proceso - {{ proceso.nombre }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>{{ proceso.nombre }}
+                    </h4>
+                    <div>
+                        {% if proceso.estado == 'COMPLETADO' %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check me-1"></i>Completado
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning fs-6">
+                                <i class="fas fa-clock me-1"></i>En Proceso
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" id="form-proceso">
+        <input type="hidden" name="accion" value="guardar" id="accion-input">
+
+        <!-- INFORMACIÓN BÁSICA -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Información Básica
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nombre del Proceso</label>
+                                <input type="text" class="form-control" name="nombre" 
+                                       value="{{ proceso.nombre }}" 
+                                       {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">Fecha del Proceso</label>
+                                <input type="date" class="form-control" name="fecha_proceso" 
+                                       value="{{ proceso.fecha_proceso }}" 
+                                       {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">Creado por</label>
+                                <input type="text" class="form-control" value="{{ proceso.usuario_creador_nombre or 'N/A' }}" readonly>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <label class="form-label">Observaciones Generales</label>
+                                <textarea class="form-control" name="observaciones" rows="3" 
+                                          placeholder="Observaciones generales del proceso..."
+                                          {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.observaciones or '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PLANIFICACIÓN -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-primary">
+                            <i class="fas fa-calendar-check me-2"></i>PLANIFICACIÓN
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- ORDEN DE PEDIDO -->
+                        <div class="mb-4">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="orden_pedido_check" 
+                                       id="orden_pedido_check" 
+                                       {{ 'checked' if proceso.orden_pedido_check else '' }}
+                                       {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                <label class="form-check-label fw-bold" for="orden_pedido_check">
+                                    ORDEN DE PEDIDO
+                                </label>
+                            </div>
+                            
+                            <!-- Clientes Dinámicos -->
+                            <div id="clientes-container">
+                                <div class="mb-3">
+                                    <label class="form-label">Clientes y Cantidades:</label>
+                                    <div id="clientes-list"></div>
+                                    {% if proceso.estado != 'COMPLETADO' %}
+                                    <button type="button" class="btn btn-sm btn-success" onclick="agregarCliente()">
+                                        <i class="fas fa-plus me-1"></i>Agregar Cliente
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Novedades:</label>
+                                <textarea class="form-control" name="orden_pedido_novedades" rows="2"
+                                          {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.orden_pedido_novedades or '' }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- SOLICITUD ICA -->
+                        <div class="mb-4">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="solicitud_ica_check" 
+                                       id="solicitud_ica_check" 
+                                       {{ 'checked' if proceso.solicitud_ica_check else '' }}
+                                       {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                <label class="form-check-label fw-bold" for="solicitud_ica_check">
+                                    SOLICITUD ICA
+                                </label>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Nombre:</label>
+                                    <input type="text" class="form-control" name="solicitud_ica_nombre" 
+                                           value="{{ proceso.solicitud_ica_nombre or '' }}"
+                                           {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Cédula:</label>
+                                    <input type="text" class="form-control" name="solicitud_ica_cedula" 
+                                           value="{{ proceso.solicitud_ica_cedula or '' }}"
+                                           {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SOLICITUD FUGRAN -->
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="solicitud_fugran_check" 
+                                       id="solicitud_fugran_check" 
+                                       {{ 'checked' if proceso.solicitud_fugran_check else '' }}
+                                       {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                <label class="form-check-label fw-bold" for="solicitud_fugran_check">
+                                    SOLICITUD FUGRAN
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECEPCIÓN VCC -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-success">
+                            <i class="fas fa-truck me-2"></i>RECEPCIÓN VCC (VERIFICACIÓN)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- CHECK DE CARGA -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">CHECK DE CARGA:</label>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="check_carga" 
+                                               value="COMPLETA" id="carga_completa" 
+                                               {{ 'checked' if proceso.check_carga == 'COMPLETA' else '' }}
+                                               {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                        <label class="form-check-label" for="carga_completa">
+                                            COMPLETA
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="check_carga" 
+                                               value="INCOMPLETA" id="carga_incompleta"
+                                               {{ 'checked' if proceso.check_carga == 'INCOMPLETA' else '' }}
+                                               {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                        <label class="form-check-label" for="carga_incompleta">
+                                            INCOMPLETA
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">Novedades:</label>
+                                    <textarea class="form-control" name="check_carga_novedades" rows="2"
+                                              {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.check_carga_novedades or '' }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DOCUMENTACIÓN POR CLIENTE -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold text-primary">
+                                    <i class="fas fa-file-alt me-2"></i>RECEPCIÓN Y VERIFICACIÓN DE DOCUMENTACIÓN
+                                </h6>
+                                {% if proceso.estado != 'COMPLETADO' %}
+                                <div>
+                                    <button type="button" class="btn btn-sm btn-info me-2" onclick="sincronizarClientesDocumentacion()" title="Crear tablas automáticamente basadas en los clientes de la orden de pedido">
+                                        <i class="fas fa-sync me-1"></i>Sincronizar Clientes
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-primary" onclick="agregarClienteDocumentacion()">
+                                        <i class="fas fa-plus me-1"></i>Agregar Cliente Manual
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Instrucciones:</strong> Use "Sincronizar Clientes" para crear automáticamente las tablas 
+                                basadas en los clientes agregados en la Orden de Pedido, o agregue clientes manualmente.
+                                Si un documento no aplica, márquelo como "N/A".
+                            </div>
+                            
+                            <div id="clientes-documentacion-container">
+                                <!-- Las tablas de documentación por cliente se agregarán dinámicamente aquí -->
+                            </div>
+
+                            <!-- Estado de Documentos de la Biblioteca -->
+                            <div class="mt-4 p-3 border rounded bg-light">
+                                <h6 class="fw-bold text-success mb-3">
+                                    <i class="fas fa-cloud-upload-alt me-2"></i>DOCUMENTOS SUBIDOS A LA BIBLIOTECA
+                                </h6>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span>Estado de documentos asociados a este proceso:</span>
+                                    <div>
+                                        <span class="badge bg-info" id="biblioteca-count">
+                                            <i class="fas fa-file me-1"></i><span id="docs-count">0</span> Documentos
+                                        </span>
+                                        <button type="button" class="btn btn-sm btn-success ms-2" onclick="abrirModalSubirDoc()">
+                                            <i class="fas fa-upload me-1"></i>Subir Documento
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary ms-1" onclick="actualizarEstadoDocumentos()">
+                                            <i class="fas fa-sync me-1"></i>Actualizar
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="biblioteca-documentos-status">
+                                    <!-- Estado de documentos se cargará aquí -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FUMIGACIÓN -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-warning">
+                            <i class="fas fa-spray-can me-2"></i>FUMIGACIÓN
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="fumigacion_check" 
+                                   id="fumigacion_check" 
+                                   {{ 'checked' if proceso.fumigacion_check else '' }}
+                                   {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                            <label class="form-check-label fw-bold" for="fumigacion_check">
+                                FUMIGACIÓN COMPLETADA
+                            </label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Observaciones:</label>
+                            <textarea class="form-control" name="fumigacion_observaciones" rows="3"
+                                      {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.fumigacion_observaciones or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INSPECCIÓN ICA -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-info">
+                            <i class="fas fa-search me-2"></i>INSPECCIÓN ICA
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- DOCUMENTACIÓN LISTA -->
+                        <div class="mb-4">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="documentacion_lista_check" 
+                                       id="documentacion_lista_check" 
+                                       {{ 'checked' if proceso.documentacion_lista_check else '' }}
+                                       {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                <label class="form-check-label fw-bold" for="documentacion_lista_check">
+                                    DOCUMENTACIÓN LISTA
+                                </label>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Observación:</label>
+                                <textarea class="form-control" name="documentacion_lista_observacion" rows="2"
+                                          {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.documentacion_lista_observacion or '' }}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- APROBADO COMPLETO -->
+                        <div class="mb-4">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="aprobado_completo" 
+                                       id="aprobado_completo" 
+                                       {{ 'checked' if proceso.aprobado_completo else '' }}
+                                       {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                <label class="form-check-label fw-bold" for="aprobado_completo">
+                                    APROBADO COMPLETO
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- RECHAZOS -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <label class="form-label fw-bold">RECHAZOS:</label>
+                                {% if proceso.estado != 'COMPLETADO' %}
+                                <button type="button" class="btn btn-sm btn-danger" onclick="agregarRechazo()">
+                                    <i class="fas fa-plus me-1"></i>Agregar Rechazo
+                                </button>
+                                {% endif %}
+                            </div>
+                            <div id="rechazos-container">
+                                <!-- Los rechazos se agregarán dinámicamente aquí -->
+                            </div>
+                        </div>
+
+                        <!-- REFUMIGACIÓN Y RETIRADA -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="refumigacion_check" 
+                                           id="refumigacion_check" 
+                                           {{ 'checked' if proceso.refumigacion_check else '' }}
+                                           {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                    <label class="form-check-label fw-bold" for="refumigacion_check">
+                                        REFUMIGACIÓN
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="retirada_carga_check" 
+                                           id="retirada_carga_check" 
+                                           {{ 'checked' if proceso.retirada_carga_check else '' }}
+                                           {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                                    <label class="form-check-label fw-bold" for="retirada_carga_check">
+                                        RETIRADA DE CARGA
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROCESO VCC -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-secondary">
+                            <i class="fas fa-cogs me-2"></i>PROCESO VCC
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="proceso_vcc_check" 
+                                   id="proceso_vcc_check" 
+                                   {{ 'checked' if proceso.proceso_vcc_check else '' }}
+                                   {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                            <label class="form-check-label fw-bold" for="proceso_vcc_check">
+                                PROCESO VCC COMPLETADO
+                            </label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Observaciones:</label>
+                            <textarea class="form-control" name="proceso_vcc_observaciones" rows="3"
+                                      {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.proceso_vcc_observaciones or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RECEPCIÓN AEROPUERTO -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-primary">
+                            <i class="fas fa-plane me-2"></i>RECEPCIÓN AEROPUERTO
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="recepcion_aeropuerto_check" 
+                                   id="recepcion_aeropuerto_check" 
+                                   {{ 'checked' if proceso.recepcion_aeropuerto_check else '' }}
+                                   {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                            <label class="form-check-label fw-bold" for="recepcion_aeropuerto_check">
+                                RECEPCIÓN EN AEROPUERTO
+                            </label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Novedades:</label>
+                            <textarea class="form-control" name="recepcion_aeropuerto_novedades" rows="3"
+                                      {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>{{ proceso.recepcion_aeropuerto_novedades or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COMPLETADOS -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-success">
+                            <i class="fas fa-check-circle me-2"></i>COMPLETADOS
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="check_final" 
+                                   id="check_final" 
+                                   {{ 'checked' if proceso.check_final else '' }}
+                                   {% if proceso.estado == 'COMPLETADO' %}disabled{% endif %}>
+                            <label class="form-check-label fw-bold" for="check_final">
+                                CHECK FINAL
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUBIR DOCUMENTOS -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-info">
+                            <i class="fas fa-upload me-2"></i>SUBIR DOCUMENTOS
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if proceso.estado != 'COMPLETADO' %}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <p class="mb-0">Suba los documentos requeridos para el proceso</p>
+                            <button type="button" class="btn btn-sm btn-info" onclick="agregarDocumento()">
+                                <i class="fas fa-plus me-1"></i>Agregar Documento
+                            </button>
+                        </div>
+                        {% endif %}
+                        <div id="documentos-container">
+                            <!-- Los documentos se agregarán dinámicamente aquí -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTONES DE ACCIÓN -->
+        {% if proceso.estado != 'COMPLETADO' %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('procesos') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Volver a Procesos
+                            </a>
+                            <div>
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-save me-2"></i>Guardar
+                                </button>
+                                <button type="button" class="btn btn-success" onclick="completarProceso()">
+                                    <i class="fas fa-check me-2"></i>Completar Proceso
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>Proceso Completado</strong> - Este proceso no puede ser editado.
+                        </div>
+                        <a href="{{ url_for('procesos') }}" class="btn btn-primary">
+                            <i class="fas fa-list me-2"></i>Ver Todos los Procesos
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let cultivoCounter = 0;
+    let clienteCounter = 0;
+    let rechazoCounter = 0;
+    let documentoCounter = 0;
+
+    // Variables para almacenar datos
+    let clientes = [];
+    let rechazos = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cargar datos existentes si los hay
+        cargarDatosExistentes();
+        configurarActualizacionesDocumentos();
+        
+        console.log('Formulario de proceso cargado:', {
+            proceso_id: {{ proceso.id }},
+            estado: '{{ proceso.estado }}'
+        });
+    });
+
+    function cargarDatosExistentes() {
+        // Cargar clientes existentes
+        try {
+            const clientesData = '{{ proceso.orden_pedido_cultivos or "[]" }}';
+            if (clientesData && clientesData !== '[]') {
+                clientes = JSON.parse(clientesData.replace(/'/g, '"'));
+                clientes.forEach(cliente => agregarCliente(cliente.nombre, cliente.cantidad));
+            }
+        } catch(e) {
+            console.log('No hay clientes previos o error al cargar:', e);
+        }
+
+        // Cargar rechazos existentes
+        try {
+            const rechazosData = '{{ proceso.rechazos or "[]" }}';
+            if (rechazosData && rechazosData !== '[]') {
+                rechazos = JSON.parse(rechazosData.replace(/'/g, '"'));
+                rechazos.forEach(rechazo => agregarRechazo(rechazo.cliente, rechazo.razon, rechazo.cantidad));
+            }
+        } catch(e) {
+            console.log('No hay rechazos previos o error al cargar:', e);
+        }
+
+        // Cargar documentación por cliente existente
+        {% for doc in proceso.documentacion %}
+        agregarClienteDocumentacion('{{ doc.cliente_nombre }}', {{ doc | tojson }});
+        {% endfor %}
+    }
+
+    // FUNCIONES PARA CLIENTES
+    function agregarCliente(nombre = '', cantidad = '') {
+        const container = document.getElementById('clientes-list');
+        const div = document.createElement('div');
+        div.className = 'row mb-2 cliente-item';
+        div.innerHTML = `
+            <div class="col-md-5">
+                <input type="text" class="form-control" placeholder="Nombre del cliente" 
+                       value="${nombre}" onchange="actualizarClientes()">
+            </div>
+            <div class="col-md-4">
+                <input type="number" class="form-control" placeholder="Cantidad de cajas" 
+                       value="${cantidad}" onchange="actualizarClientes()">
+            </div>
+            <div class="col-md-3">
+                {% if proceso.estado != 'COMPLETADO' %}
+                <button type="button" class="btn btn-danger btn-sm" onclick="eliminarCliente(this)">
+                    <i class="fas fa-trash"></i>
+                </button>
+                {% endif %}
+            </div>
+        `;
+        container.appendChild(div);
+        clienteCounter++;
+    }
+
+    function eliminarCliente(button) {
+        button.closest('.cliente-item').remove();
+        actualizarClientes();
+    }
+
+    function actualizarClientes() {
+        const items = document.querySelectorAll('.cliente-item');
+        clientes = [];
+        items.forEach(item => {
+            const inputs = item.querySelectorAll('input');
+            if (inputs[0].value.trim() && inputs[1].value) {
+                clientes.push({
+                    nombre: inputs[0].value.trim(),
+                    cantidad: parseInt(inputs[1].value) || 0
+                });
+            }
+        });
+        
+        // Crear campo oculto con los datos
+        let hiddenInput = document.getElementById('clientes-data');
+        if (!hiddenInput) {
+            hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'orden_pedido_cultivos';
+            hiddenInput.id = 'clientes-data';
+            document.getElementById('form-proceso').appendChild(hiddenInput);
+        }
+        hiddenInput.value = JSON.stringify(clientes);
+    }
+
+    // FUNCIONES PARA DOCUMENTACIÓN POR CLIENTE
+    function sincronizarClientesDocumentacion() {
+        // Obtener todos los clientes de la orden de pedido
+        const clientesOrden = [];
+        const items = document.querySelectorAll('.cliente-item');
+        
+        items.forEach(item => {
+            const nombreInput = item.querySelector('input[type="text"]');
+            if (nombreInput && nombreInput.value.trim()) {
+                clientesOrden.push(nombreInput.value.trim());
+            }
+        });
+        
+        if (clientesOrden.length === 0) {
+            alert('Primero agregue clientes en la Orden de Pedido');
+            return;
+        }
+        
+        // Limpiar tablas existentes
+        const container = document.getElementById('clientes-documentacion-container');
+        container.innerHTML = '';
+        clienteCounter = 0;
+        
+        // Crear una tabla por cada cliente
+        clientesOrden.forEach(nombreCliente => {
+            agregarClienteDocumentacion(nombreCliente);
+        });
+        
+        // Mostrar mensaje de confirmación
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-success alert-dismissible fade show';
+        alert.innerHTML = `
+            <i class="fas fa-check me-2"></i>
+            Se crearon ${clientesOrden.length} tabla(s) de documentación para los clientes: ${clientesOrden.join(', ')}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        container.parentNode.insertBefore(alert, container);
+        
+        // Auto-remover la alerta después de 5 segundos
+        setTimeout(() => {
+            if (alert.parentNode) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+
+    function agregarClienteDocumentacion(clienteNombre = '', docData = null) {
+        const container = document.getElementById('clientes-documentacion-container');
+        const clienteId = `cliente-${clienteCounter++}`;
+        
+        const div = document.createElement('div');
+        div.className = 'cliente-documentacion mb-4 border rounded p-3';
+        div.id = clienteId;
+        
+        const documentosGenerales = [
+            'CARTA DE RESPONSABILIDAD',
+            'CARTA ANTINARCOTICOS',
+            'ORDEN DE PREDESPACHO',
+            'PLANILLA DE CARGUE',
+            'PLANILLA DE TRASLADO DE MERCANCIA A ZONA FRANCA "MUISCA"',
+            'FACTURA',
+            'CEDULA DE CONDUCTOR'
+        ];
+        
+        const documentosICA = [
+            'SOLICITUD FITOSANITARIA',
+            'FACTURA CULTIVO',
+            'FACTURA ICA',
+            'CARTA DESVITALIZACION',
+            'CERTIFICADO FUGRAN',
+            'CERTIFICADO ICA FIRMADO'
+        ];
+        
+        let tablaHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="flex-grow-1">
+                    <label class="form-label fw-bold text-primary">Cliente:</label>
+                    <input type="text" class="form-control d-inline-block ms-2" style="width: 250px;" 
+                           value="${clienteNombre}" placeholder="Nombre del cliente"
+                           name="cliente_nombre_${clienteCounter}"
+                           {% if proceso.estado == 'COMPLETADO' %}readonly{% endif %}>
+                </div>
+                {% if proceso.estado != 'COMPLETADO' %}
+                <button type="button" class="btn btn-danger btn-sm" onclick="eliminarClienteDocumentacion('${clienteId}')">
+                    <i class="fas fa-trash me-1"></i> Eliminar Cliente
+                </button>
+                {% endif %}
+            </div>
+            
+            <div class="alert alert-warning">
+                <small>
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Nota:</strong> Si un documento no se chequea, automáticamente se considera como "N/A" (No Aplica).
+                    Use la columna N/A solo para documentos que definitivamente no aplican para este cliente.
+                </small>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 25%;">DOCUMENTO</th>
+                            <th style="width: 8%;" class="text-center">LLEGÓ</th>
+                            <th style="width: 8%;" class="text-center">SELLO</th>
+                            <th style="width: 8%;" class="text-center">HUELLA</th>
+                            <th style="width: 8%;" class="text-center">FIRMA</th>
+                            <th style="width: 12%;">FECHA</th>
+                            <th style="width: 23%;">OBSERVACIONES</th>
+                            <th style="width: 8%;" class="text-center">N/A</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        // Documentos Generales
+        documentosGenerales.forEach(doc => {
+            tablaHTML += crearFilaDocumento(doc, clienteCounter, docData);
+        });
+        
+        tablaHTML += `
+                        <tr class="table-primary">
+                            <td colspan="8" class="text-center fw-bold fs-6">
+                                <i class="fas fa-file-medical me-2"></i>DOCUMENTOS ICA
+                            </td>
+                        </tr>
+        `;
+        
+        // Documentos ICA
+        documentosICA.forEach(doc => {
+            tablaHTML += crearFilaDocumento(doc, clienteCounter, docData);
+        });
+        
+        tablaHTML += `
+                    </tbody>
+                </table>
+            </div>
+        `;
+        
+        div.innerHTML = tablaHTML;
+        container.appendChild(div);
+    }
+
+    function crearFilaDocumento(nombreDoc, clienteId, docData = null) {
+        const docKey = nombreDoc.replace(/\s+/g, '_').toLowerCase();
+        const isDisabled = '{{ proceso.estado }}' === 'COMPLETADO' ? 'disabled' : '';
+        const isReadonly = '{{ proceso.estado }}' === 'COMPLETADO' ? 'readonly' : '';
+        
+        return `
+            <tr>
+                <td class="fw-bold">${nombreDoc}</td>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input" 
+                           name="doc_${clienteId}_${docKey}_llego" 
+                           onchange="actualizarEstadoDocumento(this)" ${isDisabled}>
+                </td>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input" 
+                           name="doc_${clienteId}_${docKey}_sello" 
+                           onchange="actualizarEstadoDocumento(this)" ${isDisabled}>
+                </td>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input" 
+                           name="doc_${clienteId}_${docKey}_huella" 
+                           onchange="actualizarEstadoDocumento(this)" ${isDisabled}>
+                </td>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input" 
+                           name="doc_${clienteId}_${docKey}_firma" 
+                           onchange="actualizarEstadoDocumento(this)" ${isDisabled}>
+                </td>
+                <td>
+                    <input type="date" class="form-control form-control-sm" 
+                           name="doc_${clienteId}_${docKey}_fecha" 
+                           onchange="actualizarEstadoDocumento(this)" ${isReadonly}>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm" 
+                           placeholder="Observaciones..." 
+                           name="doc_${clienteId}_${docKey}_observaciones" 
+                           onchange="actualizarEstadoDocumento(this)" ${isReadonly}>
+                </td>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input" 
+                           name="doc_${clienteId}_${docKey}_na" 
+                           onchange="toggleNA(this)" 
+                           title="Marcar como No Aplica" ${isDisabled}>
+                </td>
+            </tr>
+        `;
+    }
+
+    function actualizarEstadoDocumento(input) {
+        // Si cualquier campo se llena, desmarcar N/A automáticamente
+        const row = input.closest('tr');
+        const naCheckbox = row.querySelector('input[name$="_na"]');
+        
+        if (naCheckbox && naCheckbox.checked) {
+            // Si hay N/A marcado y se está llenando algo, desmarcar N/A
+            if (input.type === 'checkbox' && input.checked) {
+                naCheckbox.checked = false;
+                toggleNA(naCheckbox);
+            } else if (input.type !== 'checkbox' && input.value.trim()) {
+                naCheckbox.checked = false;
+                toggleNA(naCheckbox);
+            }
+        }
+    }
+
+    function eliminarClienteDocumentacion(clienteId) {
+        document.getElementById(clienteId).remove();
+    }
+
+    function toggleNA(checkbox) {
+        const row = checkbox.closest('tr');
+        const otherInputs = row.querySelectorAll('input:not([type="checkbox"][name$="_na"])');
+        
+        if (checkbox.checked) {
+            otherInputs.forEach(input => {
+                if (input.type === 'checkbox') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+                input.disabled = true;
+            });
+        } else {
+            otherInputs.forEach(input => {
+                input.disabled = false;
+            });
+        }
+    }
+
+    // FUNCIONES PARA RECHAZOS
+    function agregarRechazo(cliente = '', razon = '', cantidad = '') {
+        const container = document.getElementById('rechazos-container');
+        const div = document.createElement('div');
+        div.className = 'row mb-2 rechazo-item';
+        div.innerHTML = `
+            <div class="col-md-3">
+                <input type="text" class="form-control" placeholder="Nombre del cliente" 
+                       value="${cliente}" onchange="actualizarRechazos()">
+            </div>
+            <div class="col-md-4">
+                <input type="text" class="form-control" placeholder="Razón del rechazo" 
+                       value="${razon}" onchange="actualizarRechazos()">
+            </div>
+            <div class="col-md-3">
+                <input type="number" class="form-control" placeholder="Cantidad" 
+                       value="${cantidad}" onchange="actualizarRechazos()">
+            </div>
+            <div class="col-md-2">
+                {% if proceso.estado != 'COMPLETADO' %}
+                <button type="button" class="btn btn-danger btn-sm" onclick="eliminarRechazo(this)">
+                    <i class="fas fa-trash"></i>
+                </button>
+                {% endif %}
+            </div>
+        `;
+        container.appendChild(div);
+        rechazoCounter++;
+    }
+
+    function eliminarRechazo(button) {
+        button.closest('.rechazo-item').remove();
+        actualizarRechazos();
+    }
+
+    function actualizarRechazos() {
+        const items = document.querySelectorAll('.rechazo-item');
+        rechazos = [];
+        items.forEach(item => {
+            const inputs = item.querySelectorAll('input');
+            if (inputs[0].value.trim() && inputs[1].value.trim()) {
+                rechazos.push({
+                    cliente: inputs[0].value.trim(),
+                    razon: inputs[1].value.trim(),
+                    cantidad: parseInt(inputs[2].value) || 0
+                });
+            }
+        });
+        
+        // Crear campo oculto con los datos
+        let hiddenInput = document.getElementById('rechazos-data');
+        if (!hiddenInput) {
+            hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'rechazos';
+            hiddenInput.id = 'rechazos-data';
+            document.getElementById('form-proceso').appendChild(hiddenInput);
+        }
+        hiddenInput.value = JSON.stringify(rechazos);
+    }
+
+    // FUNCIONES PARA DOCUMENTOS
+    function agregarDocumento() {
+        const container = document.getElementById('documentos-container');
+        const div = document.createElement('div');
+        div.className = 'row mb-2 documento-item';
+        div.innerHTML = `
+            <div class="col-md-4">
+                <input type="text" class="form-control" placeholder="Nombre del documento" 
+                       name="documento_nombre_${documentoCounter}">
+            </div>
+            <div class="col-md-6">
+                <input type="file" class="form-control" name="documento_archivo_${documentoCounter}">
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-danger btn-sm" onclick="eliminarDocumento(this)">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+        container.appendChild(div);
+        documentoCounter++;
+    }
+
+    function eliminarDocumento(button) {
+        button.closest('.documento-item').remove();
+    }
+
+    // FUNCIONES PARA BIBLIOTECA DE DOCUMENTOS
+    function actualizarEstadoDocumentos() {
+        const procesoId = {{ proceso.id if proceso.id else 'null' }};
+        
+        if (!procesoId) {
+            document.getElementById('biblioteca-documentos-status').innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Guarde el proceso primero para poder asociar documentos
+                </div>
+            `;
+            return;
+        }
+
+        fetch(`/api/documentos/proceso/${procesoId}`)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('biblioteca-documentos-status');
+                const countSpan = document.getElementById('docs-count');
+                
+                if (data.success) {
+                    countSpan.textContent = data.documentos.length;
+                    
+                    if (data.documentos.length > 0) {
+                        let html = `
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Documento</th>
+                                            <th>Tipo</th>
+                                            <th>Subido por</th>
+                                            <th>Fecha</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                        `;
+                        
+                        data.documentos.forEach(doc => {
+                            const isICA = ['SOLICITUD FITOSANITARIA', 'FACTURA CULTIVO', 'FACTURA ICA', 
+                                          'CARTA DESVITALIZACION', 'CERTIFICADO FUGRAN', 'CERTIFICADO ICA FIRMADO']
+                                         .includes(doc.tipo_documento);
+                            
+                            html += `
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-file-pdf text-danger me-2"></i>
+                                            <small><strong>${doc.nombre_documento}</strong></small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge ${isICA ? 'bg-success' : 'bg-primary'} small">${doc.tipo_documento}</span>
+                                    </td>
+                                    <td><small>${doc.usuario_nombre}</small></td>
+                                    <td><small>${doc.fecha_subida ? doc.fecha_subida.substring(0, 16) : 'N/A'}</small></td>
+                                    <td><span class="badge bg-success small">Disponible</span></td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-info btn-sm" onclick="previewDoc('${doc.archivo_path}', '${doc.nombre_documento}')" title="Vista Previa">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <a href="/biblioteca/descargar/${doc.id}" class="btn btn-outline-primary btn-sm" title="Descargar">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                        
+                        html += '</tbody></table></div>';
+                        
+                        // Agregar notificación de tiempo real
+                        html += `
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-sync me-1"></i>
+                                    Última actualización: ${new Date().toLocaleTimeString()}
+                                    <span class="ms-2 text-success">
+                                        <i class="fas fa-wifi me-1"></i>Actualización automática activa
+                                    </span>
+                                </small>
+                            </div>
+                        `;
+                        
+                        container.innerHTML = html;
+                    } else {
+                        container.innerHTML = `
+                            <div class="text-center text-muted py-3">
+                                <i class="fas fa-inbox fa-2x mb-2"></i>
+                                <p>No hay documentos asociados a este proceso</p>
+                                <small>Use el botón "Subir Documento" para agregar documentos</small>
+                            </div>
+                        `;
+                    }
+                } else {
+                    container.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Error al cargar documentos: ${data.error || 'Error desconocido'}
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('biblioteca-documentos-status').innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error de conexión al verificar documentos
+                    </div>
+                `;
+            });
+    }
+
+    function abrirModalSubirDoc() {
+        const procesoId = {{ proceso.id if proceso.id else 'null' }};
+        
+        if (!procesoId) {
+            alert('Debe guardar el proceso primero antes de poder subir documentos');
+            return;
+        }
+
+        // Abrir ventana nueva para subir documento con proceso preseleccionado
+        const url = `/biblioteca?nuevo_doc=1&proceso_id=${procesoId}&proceso_nombre={{ proceso.nombre if proceso.nombre else '' }}`;
+        window.open(url, '_blank', 'width=800,height=600');
+        
+        // Actualizar estado cada 3 segundos para detectar nuevos documentos
+        const interval = setInterval(() => {
+            actualizarEstadoDocumentos();
+        }, 3000);
+        
+        // Parar la actualización después de 30 segundos
+        setTimeout(() => {
+            clearInterval(interval);
+        }, 30000);
+    }
+
+    function previewDoc(filePath, fileName) {
+        const url = `/uploads/${filePath}`;
+        window.open(url, '_blank');
+    }
+
+    // Configurar actualizaciones automáticas de documentos
+    function configurarActualizacionesDocumentos() {
+        const procesoId = {{ proceso.id if proceso.id else 'null' }};
+        
+        if (procesoId) {
+            // Actualizar cada 30 segundos
+            setInterval(() => {
+                actualizarEstadoDocumentos();
+            }, 30000);
+            
+            // Cargar estado inicial
+            actualizarEstadoDocumentos();
+        }
+    }
+
+    // FUNCIÓN PARA COMPLETAR PROCESO
+    function completarProceso() {
+        const confirmacion = confirm(
+            '¿Está seguro de que desea completar este proceso?\n\n' +
+            'Una vez completado no podrá editarlo más.'
+        );
+        
+        if (confirmacion) {
+            document.getElementById('accion-input').value = 'completar';
+            document.getElementById('form-proceso').submit();
+        }
+    }
+
+    // Actualizar datos antes de enviar formulario
+    document.getElementById('form-proceso').addEventListener('submit', function(e) {
+        actualizarClientes();
+        actualizarRechazos();
+    });
+</script>
+{% endblock %}

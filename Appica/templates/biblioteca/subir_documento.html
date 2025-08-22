@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+
+{% block title %}Subir Nuevo Documento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-cloud-upload-alt me-2"></i>Subir Nuevo Documento
+                    </h4>
+                    <a href="{{ url_for('biblioteca') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Volver a Biblioteca
+                    </a>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Sube un nuevo documento a la biblioteca del sistema</p>
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="border-end">
+                                <h6 class="text-primary mb-1">Formatos Soportados</h6>
+                                <small class="text-muted">PDF, DOC, DOCX, XLS, XLSX</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border-end">
+                                <h6 class="text-info mb-1">Tamaño Máximo</h6>
+                                <small class="text-muted">16 MB por archivo</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-success mb-1">Asociación</h6>
+                            <small class="text-muted">Vincula con procesos existentes</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Subida -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-file-upload me-2"></i>Información del Documento
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('subir_documento') }}" method="POST" enctype="multipart/form-data" id="formSubirDocumento">
+                        <!-- Sección: Archivo -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-file me-2"></i>Selección de Archivo
+                                </h6>
+                            </div>
+                            <div class="col-12">
+                                <label for="documento" class="form-label">Archivo del Documento *</label>
+                                <div class="input-group">
+                                    <input type="file" class="form-control" id="documento" name="documento" required 
+                                           accept=".pdf,.doc,.docx,.xls,.xlsx" onchange="mostrarInfoArchivo()">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="limpiarArchivo()">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">Formatos permitidos: PDF, DOC, DOCX, XLS, XLSX (máx. 16MB)</div>
+                                
+                                <!-- Vista previa del archivo -->
+                                <div id="preview-archivo" class="mt-3" style="display: none;">
+                                    <div class="card border-success">
+                                        <div class="card-body py-2">
+                                            <div class="d-flex align-items-center">
+                                                <i id="archivo-icon" class="fas fa-file fa-2x text-success me-3"></i>
+                                                <div>
+                                                    <h6 id="archivo-nombre" class="mb-1"></h6>
+                                                    <small class="text-muted">
+                                                        Tamaño: <span id="archivo-tamano"></span> | 
+                                                        Tipo: <span id="archivo-tipo"></span>
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sección: Categorización -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-tags me-2"></i>Categorización del Documento
+                                </h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="tipo_documento" class="form-label">Tipo de Documento *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-folder"></i></span>
+                                    <select class="form-select" id="tipo_documento" name="tipo_documento" required onchange="actualizarDescripcionTipo()">
+                                        <option value="">Seleccionar tipo...</option>
+                                        {% for tipo in tipos_documento %}
+                                        <option value="{{ tipo.nombre }}" data-descripcion="{{ tipo.descripcion or '' }}">
+                                            {{ tipo.nombre }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-text" id="descripcion-tipo">Seleccione el tipo de documento que va a subir</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="fecha_documento" class="form-label">Fecha del Documento</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                    <input type="date" class="form-control" id="fecha_documento" name="fecha_documento" 
+                                           value="{{ date.today() if date else '' }}">
+                                </div>
+                                <div class="form-text">Fecha cuando se generó o emitió el documento</div>
+                            </div>
+                        </div>
+
+                        <!-- Sección: Asociación con Proceso -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-project-diagram me-2"></i>Asociación con Proceso
+                                </h6>
+                            </div>
+                            <div class="col-md-8 mb-3">
+                                <label for="proceso_id" class="form-label">Proceso Relacionado</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-link"></i></span>
+                                    <select class="form-select" id="proceso_id" name="proceso_id" onchange="mostrarInfoProceso()">
+                                        <option value="">Sin asociar a proceso específico</option>
+                                        {% for proceso in procesos %}
+                                        <option value="{{ proceso.id }}" 
+                                                data-cliente="{{ proceso.cliente_nombre or '' }}"
+                                                data-fecha="{{ proceso.fecha_proceso or '' }}"
+                                                data-estado="{{ proceso.estado or '' }}">
+                                            {{ proceso.nombre }} 
+                                            {% if proceso.cliente_nombre %}
+                                                - {{ proceso.cliente_nombre }}
+                                            {% endif %}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn btn-outline-info" type="button" onclick="buscarProcesos()">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">Vincule este documento con un proceso existente (opcional)</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Vista del Proceso</label>
+                                <div id="info-proceso" class="card border-light">
+                                    <div class="card-body py-2 text-center text-muted">
+                                        <i class="fas fa-info-circle"></i>
+                                        <small>Seleccione un proceso para ver detalles</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sección: Descripción y Observaciones -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-comment-alt me-2"></i>Información Adicional
+                                </h6>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label for="observaciones" class="form-label">Observaciones</label>
+                                <textarea class="form-control" id="observaciones" name="observaciones" rows="3" 
+                                          placeholder="Agregue cualquier observación o comentario sobre este documento..."></textarea>
+                                <div class="form-text">Descripción adicional, notas importantes o comentarios (opcional)</div>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="limpiarFormulario()">
+                                            <i class="fas fa-eraser me-2"></i>Limpiar Formulario
+                                        </button>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ url_for('biblioteca') }}" class="btn btn-secondary">
+                                            <i class="fas fa-times me-2"></i>Cancelar
+                                        </a>
+                                        <button type="submit" class="btn btn-success" id="btnSubir">
+                                            <span id="spinner-subida" class="spinner-border spinner-border-sm me-2" style="display: none;"></span>
+                                            <i class="fas fa-cloud-upload-alt me-2"></i>Subir Documento
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card de Ayuda -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-info">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0 text-info">
+                        <i class="fas fa-lightbulb me-2"></i>Tips para Subir Documentos
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center mb-3">
+                                <i class="fas fa-file-pdf fa-2x text-danger mb-2"></i>
+                                <h6>Naming Convention</h6>
+                                <small class="text-muted">Use nombres descriptivos y claros para sus documentos</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center mb-3">
+                                <i class="fas fa-compress-alt fa-2x text-warning mb-2"></i>
+                                <h6>Optimice Tamaño</h6>
+                                <small class="text-muted">Comprima documentos grandes antes de subirlos</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center mb-3">
+                                <i class="fas fa-shield-alt fa-2x text-success mb-2"></i>
+                                <h6>Documentos Seguros</h6>
+                                <small class="text-muted">Todos los archivos son escaneados por seguridad</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center mb-3">
+                                <i class="fas fa-history fa-2x text-info mb-2"></i>
+                                <h6>Historial</h6>
+                                <small class="text-muted">Se mantiene un registro de todas las subidas</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Función para mostrar información del archivo seleccionado
+function mostrarInfoArchivo() {
+    const input = document.getElementById('documento');
+    const preview = document.getElementById('preview-archivo');
+    const nombreEl = document.getElementById('archivo-nombre');
+    const tamanoEl = document.getElementById('archivo-tamano');
+    const tipoEl = document.getElementById('archivo-tipo');
+    const iconEl = document.getElementById('archivo-icon');
+    
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const tamanoMB = (file.size / 1024 / 1024).toFixed(2);
+        
+        nombreEl.textContent = file.name;
+        tamanoEl.textContent = tamanoMB + ' MB';
+        tipoEl.textContent = file.type || 'Desconocido';
+        
+        // Cambiar icono según el tipo de archivo
+        const extension = file.name.split('.').pop().toLowerCase();
+        let iconClass = 'fas fa-file';
+        
+        switch (extension) {
+            case 'pdf':
+                iconClass = 'fas fa-file-pdf text-danger';
+                break;
+            case 'doc':
+            case 'docx':
+                iconClass = 'fas fa-file-word text-primary';
+                break;
+            case 'xls':
+            case 'xlsx':
+                iconClass = 'fas fa-file-excel text-success';
+                break;
+            default:
+                iconClass = 'fas fa-file text-secondary';
+        }
+        
+        iconEl.className = iconClass + ' fa-2x me-3';
+        preview.style.display = 'block';
+        
+        // Validar tamaño
+        if (file.size > 16 * 1024 * 1024) {
+            showToast('El archivo es demasiado grande. Máximo 16MB permitido.', 'error');
+            limpiarArchivo();
+        }
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// Función para limpiar archivo seleccionado
+function limpiarArchivo() {
+    document.getElementById('documento').value = '';
+    document.getElementById('preview-archivo').style.display = 'none';
+}
+
+// Función para actualizar descripción del tipo
+function actualizarDescripcionTipo() {
+    const select = document.getElementById('tipo_documento');
+    const descripcion = document.getElementById('descripcion-tipo');
+    const selectedOption = select.options[select.selectedIndex];
+    
+    if (selectedOption && selectedOption.dataset.descripcion) {
+        descripcion.textContent = selectedOption.dataset.descripcion;
+        descripcion.className = 'form-text text-info';
+    } else {
+        descripcion.textContent = 'Seleccione el tipo de documento que va a subir';
+        descripcion.className = 'form-text';
+    }
+}
+
+// Función para mostrar información del proceso
+function mostrarInfoProceso() {
+    const select = document.getElementById('proceso_id');
+    const infoDiv = document.getElementById('info-proceso');
+    const selectedOption = select.options[select.selectedIndex];
+    
+    if (selectedOption && selectedOption.value) {
+        const cliente = selectedOption.dataset.cliente || 'Sin cliente';
+        const fecha = selectedOption.dataset.fecha || 'Sin fecha';
+        const estado = selectedOption.dataset.estado || 'Sin estado';
+        
+        infoDiv.innerHTML = `
+            <div class="card-body py-2">
+                <small class="text-muted">Cliente:</small>
+                <div class="fw-bold">${cliente}</div>
+                <small class="text-muted">Fecha:</small>
+                <div>${fecha}</div>
+                <small class="text-muted">Estado:</small>
+                <div><span class="badge bg-info">${estado}</span></div>
+            </div>
+        `;
+    } else {
+        infoDiv.innerHTML = `
+            <div class="card-body py-2 text-center text-muted">
+                <i class="fas fa-info-circle"></i>
+                <small>Seleccione un proceso para ver detalles</small>
+            </div>
+        `;
+    }
+}
+
+// Función para buscar procesos (placeholder)
+function buscarProcesos() {
+    alert('Función de búsqueda de procesos - En desarrollo');
+}
+
+// Función para limpiar formulario
+function limpiarFormulario() {
+    if (confirm('¿Está seguro que desea limpiar el formulario?')) {
+        document.getElementById('formSubirDocumento').reset();
+        limpiarArchivo();
+        actualizarDescripcionTipo();
+        mostrarInfoProceso();
+    }
+}
+
+// Manejo del formulario
+document.getElementById('formSubirDocumento').addEventListener('submit', function(e) {
+    const btnSubir = document.getElementById('btnSubir');
+    const spinner = document.getElementById('spinner-subida');
+    
+    // Mostrar spinner y deshabilitar botón
+    spinner.style.display = 'inline-block';
+    btnSubir.disabled = true;
+    btnSubir.innerHTML = `
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Subiendo documento...
+    `;
+});
+
+// Validación en tiempo real
+document.getElementById('documento').addEventListener('change', function() {
+    if (this.files && this.files[0]) {
+        const file = this.files[0];
+        const allowedTypes = ['.pdf', '.doc', '.docx', '.xls', '.xlsx'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+        
+        if (!allowedTypes.includes(fileExtension)) {
+            showToast('Tipo de archivo no permitido. Use: PDF, DOC, DOCX, XLS, XLSX', 'error');
+            limpiarArchivo();
+            return;
+        }
+    }
+});
+
+// Función para mostrar toasts
+function showToast(message, type = 'info') {
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : 'success'} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>`;
+    
+    let toastContainer = document.querySelector('.toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container position-fixed top-0 end-0 p-3';
+        document.body.appendChild(toastContainer);
+    }
+    
+    toastContainer.innerHTML = toastHtml;
+    const toast = new bootstrap.Toast(toastContainer.querySelector('.toast'));
+    toast.show();
+}
+
+// Mostrar alertas si hay mensajes flash
+{% if get_flashed_messages() %}
+document.addEventListener('DOMContentLoaded', function() {
+    {% for message in get_flashed_messages() %}
+    showToast('{{ message }}', 'success');
+    {% endfor %}
+});
+{% endif %}
+</script>
+{% endblock %}

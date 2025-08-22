@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cliente.nombre }} - Ver Cliente{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user me-2"></i>{{ cliente.nombre }}
+                    </h4>
+                    <div>
+                        <a href="{{ url_for('editar_cliente', cliente_id=cliente.id) }}" class="btn btn-primary me-2">
+                            <i class="fas fa-edit me-2"></i>Editar
+                        </a>
+                        <a href="{{ url_for('clientes') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Volver
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Información del Cliente -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Información del Cliente
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tbody>
+                            <tr>
+                                <td class="fw-bold text-muted">Nombre:</td>
+                                <td>{{ cliente.nombre }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Tipo de Caja:</td>
+                                <td>
+                                    <span class="badge bg-info">{{ cliente.tipo_caja }}</span>
+                                    <small class="text-muted ms-2">
+                                        {% if cliente.tipo_caja == 'HB' %}(2 HB = 1 FULL){% elif cliente.tipo_caja == 'QB' %}(4 QB = 1 FULL){% endif %}
+                                    </small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Cajas por Estiba:</td>
+                                <td><span class="badge bg-secondary">{{ cliente.cantidad_cajas_estiba }}</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Fecha de Creación:</td>
+                                <td>{{ cliente.fecha_creacion[:19] if cliente.fecha_creacion else 'N/A' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Dimensiones -->
+                    <h6 class="text-primary mt-4 mb-3">
+                        <i class="fas fa-ruler me-2"></i>Dimensiones (cm)
+                    </h6>
+                    <div class="row">
+                        <div class="col-6 col-md-3 text-center mb-3">
+                            <div class="p-3 bg-light rounded">
+                                <div class="h5 text-info mb-1">{{ cliente.ancho }}</div>
+                                <small class="text-muted">Ancho</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 text-center mb-3">
+                            <div class="p-3 bg-light rounded">
+                                <div class="h5 text-info mb-1">{{ cliente.ancho_adicional or '0' }}</div>
+                                <small class="text-muted">Adicional</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 text-center mb-3">
+                            <div class="p-3 bg-light rounded">
+                                <div class="h5 text-info mb-1">{{ cliente.largo }}</div>
+                                <small class="text-muted">Largo</small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 text-center mb-3">
+                            <div class="p-3 bg-light rounded">
+                                <div class="h5 text-info mb-1">{{ cliente.alto }}</div>
+                                <small class="text-muted">Alto</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cálculos Automáticos -->
+                    <h6 class="text-success mt-4 mb-3">
+                        <i class="fas fa-calculator me-2"></i>Información Calculada
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="p-3 border border-success rounded">
+                                <div class="h5 text-success mb-1">{{ cliente.ancho_total }}</div>
+                                <small class="text-muted">Ancho Total (cm)</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="p-3 border border-success rounded">
+                                <div class="h5 text-success mb-1">{{ "%.6f"|format(cliente.volumen_m3) }}</div>
+                                <small class="text-muted">Volumen (m³)</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="p-3 border border-success rounded">
+                                <div class="h5 text-success mb-1">{{ "%.2f"|format(cliente.peso_volumetrico) }}</div>
+                                <small class="text-muted">Peso Vol. (kg)</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualización 3D -->
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cube me-2"></i>Visualización 3D
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="box-3d-container" 
+                         data-cliente='{{ cliente | tojson }}'
+                         id="cliente-3d-view">
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <small class="text-muted">
+                                <i class="fas fa-arrows-alt-h text-info"></i><br>
+                                {{ cliente.ancho_total }} cm
+                            </small>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">
+                                <i class="fas fa-arrows-alt-v text-success"></i><br>
+                                {{ cliente.alto }} cm
+                            </small>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">
+                                <i class="fas fa-arrows-alt text-primary"></i><br>
+                                {{ cliente.largo }} cm
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar visualización 3D
+        const container = document.getElementById('cliente-3d-view');
+        if (container) {
+            const clienteData = JSON.parse(container.dataset.cliente);
+            init3DVisualization(container, clienteData);
+        }
+    });
+
+    function init3DVisualization(container, cliente) {
+        // Configuración de Three.js
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        
+        renderer.setSize(container.offsetWidth, container.offsetHeight);
+        renderer.setClearColor(0xf8f9fa, 1);
+        container.appendChild(renderer.domElement);
+
+        // Crear geometría de la caja (convertir cm a unidades 3D)
+        const width = cliente.ancho_total / 10;
+        const height = cliente.alto / 10;
+        const depth = cliente.largo / 10;
+        
+        const geometry = new THREE.BoxGeometry(width, height, depth);
+        
+        // Material con gradiente turquesa/esmeralda
+        const material = new THREE.MeshPhongMaterial({
+            color: 0x17a2b8,
+            shininess: 100,
+            transparent: true,
+            opacity: 0.9
+        });
+        
+        const box = new THREE.Mesh(geometry, material);
+        scene.add(box);
+
+        // Wireframe para mostrar bordes
+        const wireframe = new THREE.WireframeGeometry(geometry);
+        const line = new THREE.LineSegments(wireframe, new THREE.LineBasicMaterial({ 
+            color: 0x28a745,
+            linewidth: 2
+        }));
+        scene.add(line);
+
+        // Iluminación mejorada
+        const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+        scene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 5, 5);
+        directionalLight.castShadow = true;
+        scene.add(directionalLight);
+
+        const pointLight = new THREE.PointLight(0x17a2b8, 0.5, 100);
+        pointLight.position.set(-5, 5, 5);
+        scene.add(pointLight);
+
+        // Posicionar cámara para una vista óptima
+        const maxDim = Math.max(width, height, depth);
+        camera.position.set(maxDim * 2, maxDim * 1.5, maxDim * 2);
+        camera.lookAt(0, 0, 0);
+
+        // Controles de mouse (rotación automática con interacción)
+        let mouseX = 0, mouseY = 0;
+        let targetRotationX = 0, targetRotationY = 0;
+        
+        container.addEventListener('mousemove', onDocumentMouseMove);
+        
+        function onDocumentMouseMove(event) {
+            const rect = container.getBoundingClientRect();
+            mouseX = (event.clientX - rect.left) / rect.width * 2 - 1;
+            mouseY = (event.clientY - rect.top) / rect.height * 2 - 1;
+            
+            targetRotationY = mouseX * 0.5;
+            targetRotationX = mouseY * 0.3;
+        }
+
+        // Animación
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Rotación suave automática
+            box.rotation.y += 0.005;
+            line.rotation.y += 0.005;
+            
+            // Interacción con mouse
+            box.rotation.x += (targetRotationX - box.rotation.x) * 0.05;
+            box.rotation.y += (targetRotationY - box.rotation.y) * 0.05;
+            line.rotation.x = box.rotation.x;
+            line.rotation.y = box.rotation.y;
+            
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Responsivo
+        window.addEventListener('resize', () => {
+            if (container.offsetWidth > 0) {
+                camera.aspect = container.offsetWidth / container.offsetHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.offsetWidth, container.offsetHeight);
+            }
+        });
+    }
+</script>
+{% endblock %}

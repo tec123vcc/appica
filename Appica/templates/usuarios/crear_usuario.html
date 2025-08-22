@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Nuevo Usuario{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Crear Nuevo Usuario
+                    </h4>
+                    <a href="{{ url_for('usuarios') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Volver a Usuarios
+                    </a>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Complete el formulario para crear un nuevo usuario en el sistema</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Creación -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-cog me-2"></i>Datos del Usuario
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('crear_usuario') }}" method="POST" id="formCrearUsuario">
+                        <!-- Información de Cuenta -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-key me-2"></i>Información de Cuenta
+                                </h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="username" class="form-label">Nombre de Usuario *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                    <input type="text" class="form-control" id="username" name="username" required 
+                                           placeholder="Ej: usuario123">
+                                </div>
+                                <div class="form-text">Debe ser único en el sistema</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="password" class="form-label">Contraseña *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" class="form-control" id="password" name="password" required 
+                                           placeholder="Mínimo 6 caracteres">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="togglePassword()">
+                                        <i class="fas fa-eye" id="toggleIcon"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">Mínimo 6 caracteres, se recomienda usar mayúsculas, números y símbolos</div>
+                            </div>
+                        </div>
+
+                        <!-- Información Personal -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-address-card me-2"></i>Información Personal
+                                </h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="nombre_completo" class="form-label">Nombre Completo</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-id-card"></i></span>
+                                    <input type="text" class="form-control" id="nombre_completo" name="nombre_completo" 
+                                           placeholder="Nombre y Apellido">
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="email" class="form-label">Correo Electrónico</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                    <input type="email" class="form-control" id="email" name="email" 
+                                           placeholder="usuario@empresa.com">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Configuración del Sistema -->
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h6 class="text-primary border-bottom pb-2 mb-3">
+                                    <i class="fas fa-cogs me-2"></i>Configuración del Sistema
+                                </h6>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="rol" class="form-label">Rol del Usuario *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-shield-alt"></i></span>
+                                    <select class="form-select" id="rol" name="rol" required onchange="mostrarDescripcionRol()">
+                                        <option value="">Seleccionar rol...</option>
+                                        <option value="USUARIO">USUARIO</option>
+                                        <option value="VCC">VCC</option>
+                                        <option value="LYNCH">LYNCH</option>
+                                        <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                                    </select>
+                                </div>
+                                <div class="form-text" id="descripcionRol">Seleccione el nivel de acceso para este usuario</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Estado del Usuario</label>
+                                <div class="card border">
+                                    <div class="card-body py-2">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="activo" name="activo" checked>
+                                            <label class="form-check-label" for="activo">
+                                                <span id="estadoTexto">Usuario Activo</span>
+                                            </label>
+                                        </div>
+                                        <small class="text-muted">Los usuarios inactivos no pueden acceder al sistema</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="limpiarFormulario()">
+                                            <i class="fas fa-eraser me-2"></i>Limpiar
+                                        </button>
+                                    </div>
+                                    <div>
+                                        <a href="{{ url_for('usuarios') }}" class="btn btn-secondary me-2">
+                                            <i class="fas fa-times me-2"></i>Cancelar
+                                        </a>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-save me-2"></i>Crear Usuario
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card de Ayuda -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-info">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0 text-info">
+                        <i class="fas fa-info-circle me-2"></i>Información sobre Roles
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <span class="badge bg-primary">USUARIO</span>
+                                <div class="text-small text-muted">Acceso básico al sistema</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <span class="badge bg-warning">VCC</span>
+                                <div class="text-small text-muted">Permisos de supervisor VCC</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <span class="badge bg-info">LYNCH</span>
+                                <div class="text-small text-muted">Permisos de supervisor Lynch</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <span class="badge bg-danger">ADMINISTRADOR</span>
+                                <div class="text-small text-muted">Acceso completo al sistema</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePassword() {
+    const passwordInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('toggleIcon');
+    
+    if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleIcon.className = 'fas fa-eye-slash';
+    } else {
+        passwordInput.type = 'password';
+        toggleIcon.className = 'fas fa-eye';
+    }
+}
+
+function mostrarDescripcionRol() {
+    const rol = document.getElementById('rol').value;
+    const descripcion = document.getElementById('descripcionRol');
+    
+    const descripciones = {
+        'USUARIO': 'Acceso básico: puede ver procesos y documentos asignados',
+        'VCC': 'Supervisor VCC: puede gestionar procesos y usuarios de su área',
+        'LYNCH': 'Supervisor Lynch: puede gestionar procesos y usuarios de su área',
+        'ADMINISTRADOR': 'Acceso completo: puede administrar todo el sistema'
+    };
+    
+    descripcion.textContent = descripciones[rol] || 'Seleccione el nivel de acceso para este usuario';
+    descripcion.className = rol ? 'form-text text-info' : 'form-text';
+}
+
+function limpiarFormulario() {
+    if (confirm('¿Está seguro que desea limpiar el formulario?')) {
+        document.getElementById('formCrearUsuario').reset();
+        mostrarDescripcionRol();
+        actualizarEstadoTexto();
+    }
+}
+
+// Actualizar texto del estado cuando cambie el switch
+document.getElementById('activo').addEventListener('change', function() {
+    actualizarEstadoTexto();
+});
+
+function actualizarEstadoTexto() {
+    const activo = document.getElementById('activo').checked;
+    const estadoTexto = document.getElementById('estadoTexto');
+    estadoTexto.textContent = activo ? 'Usuario Activo' : 'Usuario Inactivo';
+    estadoTexto.className = activo ? 'text-success' : 'text-muted';
+}
+
+// Validación en tiempo real
+document.getElementById('username').addEventListener('input', function() {
+    const username = this.value;
+    if (username.length < 3) {
+        this.setCustomValidity('El nombre de usuario debe tener al menos 3 caracteres');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+
+document.getElementById('password').addEventListener('input', function() {
+    const password = this.value;
+    if (password.length < 6) {
+        this.setCustomValidity('La contraseña debe tener al menos 6 caracteres');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+
+// Mostrar alertas si hay mensajes flash
+{% if get_flashed_messages() %}
+document.addEventListener('DOMContentLoaded', function() {
+    {% for message in get_flashed_messages() %}
+    // Usar toast en lugar de alert para mejor UX
+    showToast('{{ message }}', 'info');
+    {% endfor %}
+});
+
+function showToast(message, type = 'info') {
+    // Crear elemento toast dinámicamente
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : 'success'} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>`;
+    
+    // Crear contenedor si no existe
+    let toastContainer = document.querySelector('.toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container position-fixed top-0 end-0 p-3';
+        document.body.appendChild(toastContainer);
+    }
+    
+    // Agregar toast
+    toastContainer.innerHTML = toastHtml;
+    const toast = new bootstrap.Toast(toastContainer.querySelector('.toast'));
+    toast.show();
+}
+{% endif %}
+</script>
+{% endblock %}

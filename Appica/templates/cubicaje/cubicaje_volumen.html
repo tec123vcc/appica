@@ -1,0 +1,534 @@
+{% extends "base.html" %}
+
+{% block title %}Cubicaje por Volumen{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-cube me-2"></i>Cubicaje por Volumen - Tabla Dinámica
+                    </h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Panel de Control -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>Configuración del Contenedor
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Volúmenes del Contenedor -->
+                    <h6 class="text-primary mb-3">
+                        <i class="fas fa-shipping-fast me-2"></i>Configuración del Contenedor
+                    </h6>
+                    
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label for="tipo_contenedor" class="form-label">Tipo de Contenedor</label>
+                            <select class="form-select" id="tipo_contenedor" onchange="cargarVolumenContenedor()">
+                                <option value="estandar" selected>Contenedor Estándar (21.5 m³ útiles)</option>
+                                <option value="custom">Personalizado</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label small">Volumen Total (m³)</label>
+                            <input type="number" class="form-control" id="vol_total" value="25" step="0.1" onchange="calcularTabla()" disabled>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label small">Volumen Utilizable (m³)</label>
+                            <input type="number" class="form-control" id="vol_utilizable" value="21.5" step="0.1" onchange="calcularTabla()">
+                        </div>
+                    </div>
+
+                    <!-- Información del Contenedor -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="p-3 bg-info bg-opacity-10 border border-info rounded">
+                                <h6 class="text-info mb-1">Volumen Utilizable del Contenedor</h6>
+                                <div class="h5 text-info mb-0" id="vol-contenedor-total">21.5 m³</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selector de Clientes -->
+                    <h6 class="text-success mb-3">
+                        <i class="fas fa-users me-2"></i>Agregar Cliente
+                    </h6>
+                    
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label for="cliente_select" class="form-label">Seleccionar Cliente</label>
+                            <select class="form-select" id="cliente_select">
+                                <option value="">Seleccione un cliente...</option>
+                            </select>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label for="cantidad_cajas" class="form-label">Cantidad de Cajas</label>
+                            <input type="number" class="form-control" id="cantidad_cajas" value="1" min="1">
+                        </div>
+                        <div class="col-12">
+                            <button type="button" class="btn btn-success w-100" onclick="agregarClienteATabla()">
+                                <i class="fas fa-plus me-2"></i>Agregar a Tabla
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Resumen -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="p-3 border rounded" id="resumen-contenedor">
+                                <h6 class="text-muted mb-2">Resumen del Contenedor</h6>
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <small class="text-muted">Volumen Usado</small>
+                                        <div class="fw-bold text-primary" id="vol-usado">0 m³</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Disponible</small>
+                                        <div class="fw-bold text-success" id="vol-disponible">21.5 m³</div>
+                                    </div>
+                                </div>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar" role="progressbar" id="progress-ocupacion" style="width: 0%">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Dinámica de Cubicaje -->
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>Tabla Dinámica de Cubicaje
+                    </h5>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="limpiarTabla()" title="Limpiar toda la tabla">
+                        <i class="fas fa-trash-alt me-2"></i>Limpiar Tabla
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm" id="tabla-cubicaje">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th rowspan="2">Cliente</th>
+                                    <th colspan="4" class="text-center">Medidas de la caja</th>
+                                    <th rowspan="2">Largo<br>cm</th>
+                                    <th rowspan="2">Cantidad<br>cajas</th>
+                                    <th rowspan="2">Volumen (m3)<br>x caja</th>
+                                    <th rowspan="2">Volumen total<br>(m3)</th>
+                                    <th rowspan="2">Peso volumétrico<br>(kg/m3) x caja</th>
+                                    <th rowspan="2">Peso volumétrico<br>total</th>
+                                    <th rowspan="2">Acciones</th>
+                                </tr>
+                                <tr>
+                                    <th>Ancho cm</th>
+                                    <th>Adicional</th>
+                                    <th>Alto cm</th>
+                                    <th>Total cm</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-cubicaje-body">
+                                <tr id="fila-vacia">
+                                    <td colspan="12" class="text-center text-muted py-4">
+                                        <i class="fas fa-table text-muted" style="font-size: 2rem; opacity: 0.3;"></i>
+                                        <p class="mt-2">No hay clientes agregados</p>
+                                        <small>Seleccione un cliente y haga clic en "Agregar a Tabla"</small>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr class="fw-bold">
+                                    <td>TOTALES</td>
+                                    <td colspan="5"></td>
+                                    <td id="total-cajas">0</td>
+                                    <td></td>
+                                    <td id="total-volumen">0.000</td>
+                                    <td></td>
+                                    <td id="total-peso">0</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Alertas -->
+                    <div id="alertas-container" class="mt-3">
+                        <!-- Se llenarán dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let clientesEnTabla = [];
+    let clientesDisponibles = [];
+    
+    // Cargar clientes al iniciar la página
+    document.addEventListener('DOMContentLoaded', function() {
+        cargarClientes();
+        cargarVolumenContenedor();
+    });
+    
+    // Cargar lista de clientes desde la base de datos
+    async function cargarClientes() {
+        try {
+            const response = await fetch('/api/clientes');
+            if (response.ok) {
+                clientesDisponibles = await response.json();
+                const select = document.getElementById('cliente_select');
+                select.innerHTML = '<option value="">Seleccione un cliente...</option>';
+                
+                clientesDisponibles.forEach(cliente => {
+                    const option = document.createElement('option');
+                    option.value = cliente.id;
+                    option.textContent = `${cliente.nombre} (${cliente.ancho}x${cliente.largo}x${cliente.alto} cm)`;
+                    select.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error cargando clientes:', error);
+            // Datos de ejemplo si falla la carga
+            clientesDisponibles = [
+                {id: 1, nombre: 'YASA', ancho: 25, ancho_adicional: 0, largo: 105, alto: 25, tipo_caja: 'HB', volumen_m3: 0.065625, peso_volumetrico: 10.959375},
+                {id: 2, nombre: 'GAZOLETA', ancho: 26, ancho_adicional: 0, largo: 97, alto: 15, tipo_caja: 'QB', volumen_m3: 0.038, peso_volumetrico: 6.346},
+                {id: 3, nombre: 'CULTIVOS DEL NORTE', ancho: 33, ancho_adicional: 2, largo: 102, alto: 27, tipo_caja: 'HB', volumen_m3: 0.096, peso_volumetrico: 16.032}
+            ];
+            actualizarSelectClientes();
+        }
+    }
+    
+    function actualizarSelectClientes() {
+        const select = document.getElementById('cliente_select');
+        select.innerHTML = '<option value="">Seleccione un cliente...</option>';
+        
+        clientesDisponibles.forEach(cliente => {
+            const option = document.createElement('option');
+            option.value = cliente.id;
+            option.textContent = `${cliente.nombre} (${cliente.ancho}x${cliente.largo}x${cliente.alto} cm)`;
+            select.appendChild(option);
+        });
+    }
+    
+    function cargarVolumenContenedor() {
+        const tipo = document.getElementById('tipo_contenedor').value;
+        const configuraciones = {
+            'estandar': { volTotal: 25, volUtilizable: 21.5 }
+        };
+        
+        if (configuraciones[tipo]) {
+            document.getElementById('vol_total').value = configuraciones[tipo].volTotal;
+            document.getElementById('vol_utilizable').value = configuraciones[tipo].volUtilizable;
+            
+            const disabled = tipo !== 'custom';
+            document.getElementById('vol_total').disabled = disabled;
+            document.getElementById('vol_utilizable').disabled = disabled;
+        } else if (tipo === 'custom') {
+            document.getElementById('vol_total').disabled = false;
+            document.getElementById('vol_utilizable').disabled = false;
+        }
+        
+        calcularTabla();
+    }
+    
+    function agregarClienteATabla() {
+        const clienteId = document.getElementById('cliente_select').value;
+        const cantidad = parseInt(document.getElementById('cantidad_cajas').value) || 1;
+        
+        if (!clienteId) {
+            alert('Por favor seleccione un cliente');
+            return;
+        }
+        
+        const cliente = clientesDisponibles.find(c => c.id == clienteId);
+        if (!cliente) {
+            alert('Cliente no encontrado');
+            return;
+        }
+        
+        // Verificar si el cliente ya está en la tabla
+        const clienteExistente = clientesEnTabla.find(c => c.id == clienteId);
+        if (clienteExistente) {
+            alert('Este cliente ya está en la tabla. Use "Editar" para cambiar la cantidad.');
+            return;
+        }
+        
+        // Agregar cliente a la tabla
+        const clienteTabla = {
+            ...cliente,
+            cantidad: cantidad,
+            ancho_total: cliente.ancho + (cliente.ancho_adicional || 0),
+            volumen_total: (cliente.volumen_m3 * cantidad),
+            peso_total: (cliente.peso_volumetrico * cantidad)
+        };
+        
+        clientesEnTabla.push(clienteTabla);
+        actualizarTabla();
+        
+        // Limpiar selección
+        document.getElementById('cliente_select').value = '';
+        document.getElementById('cantidad_cajas').value = '1';
+    }
+    
+    function eliminarCliente(clienteId) {
+        const cliente = clientesEnTabla.find(c => c.id == clienteId);
+        if (!cliente) {
+            alert('Cliente no encontrado en la tabla');
+            return;
+        }
+        
+        if (confirm(`¿Está seguro de que desea eliminar "${cliente.nombre}" de la tabla?`)) {
+            // Eliminar cliente del array
+            clientesEnTabla = clientesEnTabla.filter(c => c.id != clienteId);
+            
+            // Limpiar alertas existentes
+            const alertasContainer = document.getElementById('alertas-container');
+            alertasContainer.innerHTML = '';
+            
+            // Actualizar tabla completa
+            actualizarTabla();
+            
+            // Mostrar mensaje de confirmación
+            alertasContainer.innerHTML = `
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Cliente eliminado:</strong> "${cliente.nombre}" ha sido removido de la tabla.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            // Auto-remover la alerta después de 3 segundos
+            setTimeout(() => {
+                const alert = alertasContainer.querySelector('.alert-info');
+                if (alert) {
+                    alert.remove();
+                }
+            }, 3000);
+        }
+    }
+    
+    function editarCantidad(clienteId) {
+        const cliente = clientesEnTabla.find(c => c.id == clienteId);
+        if (!cliente) return;
+        
+        const nuevaCantidad = prompt(`Ingrese la nueva cantidad de cajas para ${cliente.nombre}:`, cliente.cantidad);
+        if (nuevaCantidad && !isNaN(nuevaCantidad) && nuevaCantidad > 0) {
+            cliente.cantidad = parseInt(nuevaCantidad);
+            cliente.volumen_total = cliente.volumen_m3 * cliente.cantidad;
+            cliente.peso_total = cliente.peso_volumetrico * cliente.cantidad;
+            actualizarTabla();
+        }
+    }
+    
+    function actualizarTabla() {
+        const tbody = document.getElementById('tabla-cubicaje-body');
+        const filaVacia = document.getElementById('fila-vacia');
+        
+        // Limpiar todas las filas excepto la fila vacía
+        const filasExistentes = tbody.querySelectorAll('tr:not(#fila-vacia)');
+        filasExistentes.forEach(fila => fila.remove());
+        
+        if (clientesEnTabla.length === 0) {
+            filaVacia.style.display = '';
+            actualizarTotales();
+            calcularTabla();
+            return;
+        }
+        
+        filaVacia.style.display = 'none';
+        
+        // Agregar filas de clientes
+        clientesEnTabla.forEach(cliente => {
+            const fila = document.createElement('tr');
+            fila.innerHTML = `
+                <td class="fw-bold">${cliente.nombre}</td>
+                <td>${cliente.ancho}</td>
+                <td>${cliente.ancho_adicional || 0}</td>
+                <td>${cliente.alto}</td>
+                <td>${cliente.ancho_total}</td>
+                <td>${cliente.largo}</td>
+                <td class="text-center">
+                    <span class="badge bg-primary" onclick="editarCantidad(${cliente.id})" style="cursor: pointer;">
+                        ${cliente.cantidad}
+                    </span>
+                </td>
+                <td>${cliente.volumen_m3.toFixed(6)}</td>
+                <td class="fw-bold">${cliente.volumen_total.toFixed(3)}</td>
+                <td>${cliente.peso_volumetrico.toFixed(2)}</td>
+                <td class="fw-bold">${cliente.peso_total.toFixed(2)}</td>
+                <td class="text-center">
+                    <button class="btn btn-danger btn-sm" onclick="eliminarCliente(${cliente.id})" title="Eliminar cliente de la tabla">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(fila);
+        });
+        
+        actualizarTotales();
+        mostrarAlertas();
+    }
+    
+    function actualizarTotales() {
+        const totalCajas = clientesEnTabla.reduce((sum, c) => sum + c.cantidad, 0);
+        const totalVolumen = clientesEnTabla.reduce((sum, c) => sum + c.volumen_total, 0);
+        const totalPeso = clientesEnTabla.reduce((sum, c) => sum + c.peso_total, 0);
+        
+        document.getElementById('total-cajas').textContent = totalCajas;
+        document.getElementById('total-volumen').textContent = totalVolumen.toFixed(3);
+        document.getElementById('total-peso').textContent = totalPeso.toFixed(2);
+        
+        // Actualizar resumen del contenedor
+        calcularTabla();
+    }
+    
+    function calcularTabla() {
+        const volUtilizable = parseFloat(document.getElementById('vol_utilizable').value) || 0;
+        const totalVolumenUsado = clientesEnTabla.reduce((sum, c) => sum + c.volumen_total, 0);
+        const volDisponible = volUtilizable - totalVolumenUsado;
+        const porcentajeOcupacion = (totalVolumenUsado / volUtilizable) * 100;
+        
+        // Actualizar displays
+        document.getElementById('vol-contenedor-total').textContent = volUtilizable.toFixed(1) + ' m³';
+        document.getElementById('vol-usado').textContent = totalVolumenUsado.toFixed(3) + ' m³';
+        document.getElementById('vol-disponible').textContent = Math.max(0, volDisponible).toFixed(3) + ' m³';
+        
+        // Actualizar barra de progreso
+        const progressBar = document.getElementById('progress-ocupacion');
+        const porcentajeMostrar = Math.min(100, porcentajeOcupacion);
+        progressBar.style.width = porcentajeMostrar + '%';
+        progressBar.textContent = porcentajeOcupacion.toFixed(1) + '%';
+        
+        // Cambiar color según ocupación
+        progressBar.className = 'progress-bar';
+        if (porcentajeOcupacion > 100) {
+            progressBar.classList.add('bg-danger');
+        } else if (porcentajeOcupacion > 90) {
+            progressBar.classList.add('bg-warning');
+        } else {
+            progressBar.classList.add('bg-success');
+        }
+        
+        mostrarAlertas();
+    }
+    
+    function mostrarAlertas() {
+        const alertasContainer = document.getElementById('alertas-container');
+        const contAncho = parseFloat(document.getElementById('cont_ancho').value) || 0;
+        const contLargo = parseFloat(document.getElementById('cont_largo').value) || 0;
+        const contAlto = parseFloat(document.getElementById('cont_alto').value) || 0;
+        const volContenedor = (contAncho * contLargo * contAlto) / 1000000;
+        const totalVolumenUsado = clientesEnTabla.reduce((sum, c) => sum + c.volumen_total, 0);
+        
+        alertasContainer.innerHTML = '';
+        
+        if (clientesEnTabla.length === 0) return;
+        
+        const porcentajeOcupacion = (totalVolumenUsado / volContenedor) * 100;
+        
+        if (porcentajeOcupacion > 100) {
+            // EXCESO - Alerta crítica
+            const excesoVolumen = totalVolumenUsado - volContenedor;
+            alertasContainer.innerHTML = `
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>¡EXCESO DE CAPACIDAD!</strong> 
+                    El volumen total excede la capacidad del contenedor por <strong>${excesoVolumen.toFixed(3)} m³</strong> 
+                    (${(porcentajeOcupacion - 100).toFixed(1)}% de exceso).
+                    <br><small>Reduzca la cantidad de cajas o use un contenedor más grande.</small>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        } else if (porcentajeOcupacion > 95) {
+            // CASI LLENO - Alerta advertencia
+            alertasContainer.innerHTML = `
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Contenedor casi lleno</strong> 
+                    Ocupación: <strong>${porcentajeOcupacion.toFixed(1)}%</strong>. 
+                    Espacio restante: <strong>${(volContenedor - totalVolumenUsado).toFixed(3)} m³</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        } else if (porcentajeOcupacion > 80) {
+            // BUEN USO - Alerta informativa
+            alertasContainer.innerHTML = `
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Excelente aprovechamiento</strong> 
+                    Ocupación: <strong>${porcentajeOcupacion.toFixed(1)}%</strong>. 
+                    Espacio restante: <strong>${(volContenedor - totalVolumenUsado).toFixed(3)} m³</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        } else {
+            // BAJO USO - Alerta informativa
+            alertasContainer.innerHTML = `
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Contenedor con capacidad disponible</strong> 
+                    Ocupación: <strong>${porcentajeOcupacion.toFixed(1)}%</strong>. 
+                    Puede agregar más carga: <strong>${(volContenedor - totalVolumenUsado).toFixed(3)} m³</strong> disponibles
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+    }
+    
+    function limpiarTabla() {
+        if (clientesEnTabla.length === 0) {
+            alert('La tabla ya está vacía');
+            return;
+        }
+        
+        if (confirm('¿Está seguro de que desea limpiar toda la tabla? Esta acción eliminará todos los clientes agregados.')) {
+            // Limpiar array de clientes
+            clientesEnTabla = [];
+            
+            // Limpiar todas las alertas existentes
+            const alertasContainer = document.getElementById('alertas-container');
+            alertasContainer.innerHTML = '';
+            
+            // Actualizar tabla completa
+            actualizarTabla();
+            
+            // Mostrar mensaje de confirmación
+            alertasContainer.innerHTML = `
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Tabla limpiada exitosamente.</strong> Todos los clientes han sido removidos.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            // Auto-remover la alerta después de 3 segundos
+            setTimeout(() => {
+                const alert = alertasContainer.querySelector('.alert-success');
+                if (alert) {
+                    alert.remove();
+                }
+            }, 3000);
+        }
+    }
+</script>
+{% endblock %}

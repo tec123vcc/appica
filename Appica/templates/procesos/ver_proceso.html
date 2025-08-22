@@ -1,0 +1,969 @@
+{% extends "base.html" %}
+
+{% block title %}Ver Proceso - {{ proceso.nombre }}{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-eye me-2"></i>{{ proceso.nombre }}
+                    </h4>
+                    <div>
+                        {% if proceso.estado == 'COMPLETADO' %}
+                            <span class="badge bg-success fs-6">
+                                <i class="fas fa-check me-1"></i>Completado
+                                {% if proceso.fecha_completado %}
+                                <small class="d-block">{{ proceso.fecha_completado[:19] }}</small>
+                                {% endif %}
+                            </span>
+                        {% else %}
+                            <span class="badge bg-warning fs-6">
+                                <i class="fas fa-clock me-1"></i>En Proceso
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFORMACIÓN BÁSICA -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Información Básica
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label text-muted">Nombre del Proceso</label>
+                            <div class="fw-bold fs-5">{{ proceso.nombre }}</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label text-muted">Fecha del Proceso</label>
+                            <div class="fw-bold">{{ proceso.fecha_proceso or 'No especificada' }}</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label text-muted">Creado por</label>
+                            <div class="fw-bold">{{ proceso.usuario_creador_nombre or 'N/A' }}</div>
+                        </div>
+                    </div>
+                    {% if proceso.observaciones %}
+                    <div class="row">
+                        <div class="col-12">
+                            <label class="form-label text-muted">Observaciones Generales</label>
+                            <div class="alert alert-info">
+                                <i class="fas fa-comment me-2"></i>{{ proceso.observaciones }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLANIFICACIÓN -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-primary">
+                        <i class="fas fa-calendar-check me-2"></i>PLANIFICACIÓN
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- ORDEN DE PEDIDO -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            {% if proceso.orden_pedido_check %}
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span class="fw-bold text-success">ORDEN DE PEDIDO - COMPLETADO</span>
+                            {% else %}
+                                <i class="fas fa-times-circle text-danger me-2"></i>
+                                <span class="fw-bold text-muted">ORDEN DE PEDIDO - PENDIENTE</span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Mostrar Clientes y Cantidades -->
+                        {% if proceso.orden_pedido_cultivos %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Clientes y Cantidades:</label>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Cliente</th>
+                                            <th>Cantidad de Cajas</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clientes-data"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if proceso.orden_pedido_novedades %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Novedades:</label>
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>{{ proceso.orden_pedido_novedades }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- SOLICITUD ICA -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            {% if proceso.solicitud_ica_check %}
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span class="fw-bold text-success">SOLICITUD ICA - COMPLETADO</span>
+                            {% else %}
+                                <i class="fas fa-times-circle text-danger me-2"></i>
+                                <span class="fw-bold text-muted">SOLICITUD ICA - PENDIENTE</span>
+                            {% endif %}
+                        </div>
+                        {% if proceso.solicitud_ica_nombre or proceso.solicitud_ica_cedula %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Nombre:</strong> {{ proceso.solicitud_ica_nombre or 'No especificado' }}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Cédula:</strong> {{ proceso.solicitud_ica_cedula or 'No especificada' }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- SOLICITUD FUGRAN -->
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center">
+                            {% if proceso.solicitud_fugran_check %}
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span class="fw-bold text-success">SOLICITUD FUGRAN - COMPLETADO</span>
+                            {% else %}
+                                <i class="fas fa-times-circle text-danger me-2"></i>
+                                <span class="fw-bold text-muted">SOLICITUD FUGRAN - PENDIENTE</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECEPCIÓN VCC -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-success">
+                        <i class="fas fa-truck me-2"></i>RECEPCIÓN VCC
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- CHECK DE CARGA -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">CHECK DE CARGA:</label>
+                        <div class="row">
+                            <div class="col-md-8">
+                                {% if proceso.check_carga %}
+                                    {% if proceso.check_carga == 'COMPLETA' %}
+                                        <span class="badge bg-success fs-6">
+                                            <i class="fas fa-check me-1"></i>CARGA COMPLETA
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning fs-6">
+                                            <i class="fas fa-exclamation me-1"></i>CARGA INCOMPLETA
+                                        </span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary fs-6">
+                                        <i class="fas fa-question me-1"></i>SIN VERIFICAR
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if proceso.check_carga_novedades %}
+                        <div class="mt-3">
+                            <label class="form-label fw-bold">Novedades:</label>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>{{ proceso.check_carga_novedades }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- DOCUMENTACIÓN POR CLIENTE -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-primary mb-3">
+                            <i class="fas fa-file-alt me-2"></i>DOCUMENTACIÓN
+                        </h6>
+                        
+                        <div id="documentacion-clientes-container">
+                            {% if proceso.documentacion and proceso.documentacion|length > 0 %}
+                                {% for cliente_doc in proceso.documentacion %}
+                                <div class="mb-4 border rounded p-3">
+                                    <h6 class="fw-bold text-primary mb-3">
+                                        <i class="fas fa-user me-2"></i>{{ cliente_doc.cliente_nombre }}
+                                    </h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Documento</th>
+                                                    <th>Llegó</th>
+                                                    <th>Sello</th>
+                                                    <th>Huella</th>
+                                                    <th>Firma</th>
+                                                    <th>Fecha</th>
+                                                    <th>Observaciones</th>
+                                                    <th>N/A</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for doc in cliente_doc.documentos %}
+                                                <tr>
+                                                    <td class="fw-bold">{{ doc.documento_tipo }}</td>
+                                                    <td class="text-center">
+                                                        {% if doc.llego %}<i class="fas fa-check text-success"></i>{% else %}<i class="fas fa-times text-danger"></i>{% endif %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {% if doc.sello %}<i class="fas fa-check text-success"></i>{% else %}<i class="fas fa-times text-danger"></i>{% endif %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {% if doc.huella %}<i class="fas fa-check text-success"></i>{% else %}<i class="fas fa-times text-danger"></i>{% endif %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {% if doc.firma %}<i class="fas fa-check text-success"></i>{% else %}<i class="fas fa-times text-danger"></i>{% endif %}
+                                                    </td>
+                                                    <td>{{ doc.fecha or '' }}</td>
+                                                    <td>{{ doc.observaciones or '' }}</td>
+                                                    <td class="text-center">
+                                                        {% if doc.na %}<span class="badge bg-warning">N/A</span>{% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="alert alert-info"><i class="fas fa-info-circle me-2"></i>No hay documentación registrada por cliente</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FUMIGACIÓN -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-warning">
+                        <i class="fas fa-spray-can me-2"></i>FUMIGACIÓN
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        {% if proceso.fumigacion_check %}
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span class="fw-bold text-success">FUMIGACIÓN COMPLETADA</span>
+                        {% else %}
+                            <i class="fas fa-times-circle text-danger me-2"></i>
+                            <span class="fw-bold text-muted">FUMIGACIÓN PENDIENTE</span>
+                        {% endif %}
+                    </div>
+                    {% if proceso.fumigacion_observaciones %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-comment me-2"></i>
+                        <strong>Observaciones:</strong> {{ proceso.fumigacion_observaciones }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INSPECCIÓN ICA -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-info">
+                        <i class="fas fa-search me-2"></i>INSPECCIÓN ICA
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- DOCUMENTACIÓN LISTA -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            {% if proceso.documentacion_lista_check %}
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span class="fw-bold text-success">DOCUMENTACIÓN LISTA</span>
+                            {% else %}
+                                <i class="fas fa-times-circle text-danger me-2"></i>
+                                <span class="fw-bold text-muted">DOCUMENTACIÓN PENDIENTE</span>
+                            {% endif %}
+                        </div>
+                        {% if proceso.documentacion_lista_observacion %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-comment me-2"></i>
+                            <strong>Observación:</strong> {{ proceso.documentacion_lista_observacion }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- APROBADO COMPLETO -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            {% if proceso.aprobado_completo %}
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span class="fw-bold text-success">APROBADO COMPLETO</span>
+                            {% else %}
+                                <i class="fas fa-times-circle text-danger me-2"></i>
+                                <span class="fw-bold text-muted">APROBACIÓN PENDIENTE</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- RECHAZOS -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">RECHAZOS:</label>
+                        <div id="rechazos-container">
+                            <!-- Los rechazos se mostrarán dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- REFUMIGACIÓN Y RETIRADA -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                {% if proceso.refumigacion_check %}
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    <span class="fw-bold text-success">REFUMIGACIÓN</span>
+                                {% else %}
+                                    <i class="fas fa-times-circle text-muted me-2"></i>
+                                    <span class="fw-bold text-muted">REFUMIGACIÓN</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="d-flex align-items-center">
+                                {% if proceso.retirada_carga_check %}
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    <span class="fw-bold text-success">RETIRADA DE CARGA</span>
+                                {% else %}
+                                    <i class="fas fa-times-circle text-muted me-2"></i>
+                                    <span class="fw-bold text-muted">RETIRADA DE CARGA</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROCESO VCC -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-secondary">
+                        <i class="fas fa-cogs me-2"></i>PROCESO VCC
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        {% if proceso.proceso_vcc_check %}
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span class="fw-bold text-success">PROCESO VCC COMPLETADO</span>
+                        {% else %}
+                            <i class="fas fa-times-circle text-danger me-2"></i>
+                            <span class="fw-bold text-muted">PROCESO VCC PENDIENTE</span>
+                        {% endif %}
+                    </div>
+                    {% if proceso.proceso_vcc_observaciones %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-comment me-2"></i>
+                        <strong>Observaciones:</strong> {{ proceso.proceso_vcc_observaciones }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECEPCIÓN AEROPUERTO -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-primary">
+                        <i class="fas fa-plane me-2"></i>RECEPCIÓN AEROPUERTO
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        {% if proceso.recepcion_aeropuerto_check %}
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span class="fw-bold text-success">RECEPCIÓN COMPLETADA</span>
+                        {% else %}
+                            <i class="fas fa-times-circle text-danger me-2"></i>
+                            <span class="fw-bold text-muted">RECEPCIÓN PENDIENTE</span>
+                        {% endif %}
+                    </div>
+                    {% if proceso.recepcion_aeropuerto_novedades %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-comment me-2"></i>
+                        <strong>Novedades:</strong> {{ proceso.recepcion_aeropuerto_novedades }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPLETADOS -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-success">
+                        <i class="fas fa-check-circle me-2"></i>COMPLETADOS
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        {% if proceso.check_final %}
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <span class="fw-bold text-success fs-5">CHECK FINAL COMPLETADO</span>
+                        {% else %}
+                            <i class="fas fa-times-circle text-danger me-2"></i>
+                            <span class="fw-bold text-muted">CHECK FINAL PENDIENTE</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESUMEN DEL PROCESO -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0 text-info">
+                        <i class="fas fa-chart-pie me-2"></i>Resumen del Proceso
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center" id="resumen-proceso">
+                        <!-- El resumen se calculará dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DOCUMENTOS ASOCIADOS -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-info">
+                        <i class="fas fa-file-alt me-2"></i>Documentos Asociados
+                    </h5>
+                    <div>
+                        <span class="badge bg-info" id="documentos-count">
+                            <i class="fas fa-file me-1"></i><span id="count-docs">0</span> Documentos
+                        </span>
+                        <button class="btn btn-sm btn-success ms-2" data-bs-toggle="modal" data-bs-target="#modalSubirDocumentoProceso">
+                            <i class="fas fa-upload me-1"></i>Subir Documento
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="documentos-proceso-container">
+                        <!-- Los documentos se cargarán dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('procesos') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Volver a Procesos
+                </a>
+                <div>
+                    {% if proceso.estado != 'COMPLETADO' %}
+                    <a href="{{ url_for('editar_proceso', proceso_id=proceso.id) }}" class="btn btn-primary">
+                        <i class="fas fa-edit me-2"></i>Editar Proceso
+                    </a>
+                    {% endif %}
+                    <button class="btn btn-info" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        cargarDatosProceso();
+        calcularResumen();
+        cargarDocumentacion();
+        cargarDocumentosProceso();
+    });
+
+    function cargarDatosProceso() {
+        try {
+            const clientesData = '{{ proceso.orden_pedido_cultivos or "[]" }}';
+            if (clientesData && clientesData !== '[]') {
+                const clientes = JSON.parse(clientesData.replace(/'/g, '"'));
+                mostrarClientes(clientes);
+            }
+        } catch(e) {
+            console.log('No hay clientes o error al cargar:', e);
+        }
+
+        try {
+            const rechazosData = '{{ proceso.rechazos or "[]" }}';
+            if (rechazosData && rechazosData !== '[]') {
+                const rechazos = JSON.parse(rechazosData.replace(/'/g, '"'));
+                mostrarRechazos(rechazos);
+            }
+        } catch(e) {
+            console.log('No hay rechazos o error al cargar:', e);
+        }
+    }
+
+    function mostrarClientes(clientes) {
+        const container = document.getElementById('clientes-data');
+        if (!container || clientes.length === 0) return;
+
+        clientes.forEach(cliente => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="fw-bold">${cliente.nombre}</td>
+                <td><span class="badge bg-primary">${cliente.cantidad} cajas</span></td>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function mostrarRechazos(rechazos) {
+        const container = document.getElementById('rechazos-container');
+        if (!container) return;
+
+        if (rechazos.length === 0) {
+            container.innerHTML = '<div class="alert alert-success"><i class="fas fa-check me-2"></i>No hay rechazos registrados</div>';
+            return;
+        }
+
+        let html = `
+            <div class="table-responsive">
+                <table class="table table-striped table-sm">
+                    <thead class="table-danger">
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Razón del Rechazo</th>
+                            <th>Cantidad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        rechazos.forEach(rechazo => {
+            html += `
+                <tr>
+                    <td class="fw-bold">${rechazo.cliente}</td>
+                    <td>${rechazo.razon}</td>
+                    <td><span class="badge bg-danger">${rechazo.cantidad}</span></td>
+                </tr>
+            `;
+        });
+
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    }
+
+    function cargarDocumentacion() {
+        const container = document.getElementById('documentacion-clientes-container');
+        if (!container) return;
+
+        try {
+            const clientesData = '{{ proceso.orden_pedido_cultivos or "[]" }}';
+            if (clientesData && clientesData !== '[]') {
+                const clientes = JSON.parse(clientesData.replace(/'/g, '"'));
+                mostrarDocumentacion(clientes);
+            }
+        } catch(e) {
+            container.innerHTML = '<div class="alert alert-info"><i class="fas fa-info-circle me-2"></i>No hay información de documentación disponible</div>';
+        }
+    }
+
+    function mostrarDocumentacion(clientes) {
+        const container = document.getElementById('documentacion-clientes-container');
+        if (!container || clientes.length === 0) {
+            container.innerHTML = '<div class="alert alert-info"><i class="fas fa-info-circle me-2"></i>No hay clientes configurados</div>';
+            return;
+        }
+
+        let html = `
+            <div class="table-responsive">
+                <table class="table table-striped table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Factura</th>
+                            <th>Packing List</th>
+                            <th>Cert. Fitosanitario</th>
+                            <th>Documento Exportación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        clientes.forEach(cliente => {
+            html += `
+                <tr>
+                    <td class="fw-bold">${cliente.nombre}</td>
+                    <td><span class="badge bg-secondary">Pendiente</span></td>
+                    <td><span class="badge bg-secondary">Pendiente</span></td>
+                    <td><span class="badge bg-secondary">Pendiente</span></td>
+                    <td><span class="badge bg-secondary">Pendiente</span></td>
+                </tr>
+            `;
+        });
+
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+    }
+
+    function calcularResumen() {
+        const container = document.getElementById('resumen-proceso');
+        if (!container) return;
+
+        const checks = [
+            {{ '1' if proceso.orden_pedido_check else '0' }},
+            {{ '1' if proceso.solicitud_ica_check else '0' }},
+            {{ '1' if proceso.solicitud_fugran_check else '0' }},
+            {{ '1' if proceso.fumigacion_check else '0' }},
+            {{ '1' if proceso.documentacion_lista_check else '0' }},
+            {{ '1' if proceso.aprobado_completo else '0' }},
+            {{ '1' if proceso.proceso_vcc_check else '0' }},
+            {{ '1' if proceso.recepcion_aeropuerto_check else '0' }},
+            {{ '1' if proceso.check_final else '0' }}
+        ];
+
+        const totalChecks = checks.length;
+        const completedChecks = checks.reduce((a, b) => a + b, 0);
+        const porcentaje = Math.round((completedChecks / totalChecks) * 100);
+
+        let totalClientes = 0;
+        let totalCajas = 0;
+        try {
+            const clientesData = '{{ proceso.orden_pedido_cultivos or "[]" }}';
+            if (clientesData && clientesData !== '[]') {
+                const clientes = JSON.parse(clientesData.replace(/'/g, '"'));
+                totalClientes = clientes.length;
+                totalCajas = clientes.reduce((total, cliente) => total + (cliente.cantidad || 0), 0);
+            }
+        } catch(e) {
+            console.log('Error calculando clientes:', e);
+        }
+
+        container.innerHTML = `
+            <div class="col-md-3 mb-3">
+                <div class="h3 text-primary mb-0">${porcentaje}%</div>
+                <small class="text-muted">Progreso Completado</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="h3 text-info mb-0">${completedChecks}/${totalChecks}</div>
+                <small class="text-muted">Checks Completados</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="h3 text-success mb-0">${totalClientes}</div>
+                <small class="text-muted">Clientes</small>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="h3 text-warning mb-0">${totalCajas}</div>
+                <small class="text-muted">Total Cajas</small>
+            </div>
+        `;
+    }
+    
+    function cargarDocumentosProceso() {
+        const procesoId = {{ proceso.id }};
+        
+        fetch(`/api/documentos/proceso/${procesoId}`)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('documentos-proceso-container');
+                const countSpan = document.getElementById('count-docs');
+                
+                if (data.success && data.documentos.length > 0) {
+                    countSpan.textContent = data.documentos.length;
+                    
+                    let html = `
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Documento</th>
+                                        <th>Tipo</th>
+                                        <th>Subido por</th>
+                                        <th>Fecha</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    data.documentos.forEach(doc => {
+                        const isICA = ['SOLICITUD FITOSANITARIA', 'FACTURA CULTIVO', 'FACTURA ICA', 
+                                      'CARTA DESVITALIZACION', 'CERTIFICADO FUGRAN', 'CERTIFICADO ICA FIRMADO']
+                                     .includes(doc.tipo_documento);
+                        
+                        html += `
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-file-pdf text-danger me-2"></i>
+                                        <strong>${doc.nombre_documento}</strong>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge ${isICA ? 'bg-success' : 'bg-primary'}">${doc.tipo_documento}</span>
+                                </td>
+                                <td>${doc.usuario_nombre}</td>
+                                <td>${doc.fecha_subida ? doc.fecha_subida.substring(0, 19) : 'N/A'}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-info" onclick="previewDocumentProceso(${doc.id}, '${doc.archivo_path}', '${doc.nombre_documento}')" title="Vista Previa">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <a href="/biblioteca/descargar/${doc.id}" class="btn btn-outline-primary" title="Descargar">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                } else {
+                    countSpan.textContent = '0';
+                    container.innerHTML = `
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2"></i>
+                            <p>No hay documentos asociados a este proceso</p>
+                            <small>Utiliza el botón "Subir Documento" para agregar documentos</small>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error cargando documentos:', error);
+                document.getElementById('documentos-proceso-container').innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error al cargar documentos del proceso
+                    </div>
+                `;
+            });
+    }
+    
+    function previewDocumentProceso(documentId, filePath, documentName) {
+        // Usar la misma función de preview que en biblioteca
+        const modalHtml = `
+            <div class="modal fade" id="modalPreviewProceso" tabindex="-1">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="fas fa-eye me-2"></i>Vista Previa: ${documentName}
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body p-0">
+                            <div id="preview-container-proceso" style="height: 70vh;">
+                                <div class="text-center p-4">
+                                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                                    <p>Cargando vista previa...</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            <a href="/biblioteca/descargar/${documentId}" class="btn btn-primary">
+                                <i class="fas fa-download me-2"></i>Descargar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Remover modal existente si existe
+        const existingModal = document.getElementById('modalPreviewProceso');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        // Agregar nuevo modal
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        // Mostrar modal
+        const modal = new bootstrap.Modal(document.getElementById('modalPreviewProceso'));
+        const container = document.getElementById('preview-container-proceso');
+        
+        // Cargar preview según el tipo de archivo
+        const extension = filePath.split('.').pop().toLowerCase();
+        
+        if (extension === 'pdf') {
+            container.innerHTML = `
+                <embed src="/uploads/${filePath}" type="application/pdf" 
+                       width="100%" height="100%" style="border: none;">
+            `;
+        } else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) {
+            container.innerHTML = `
+                <div class="text-center p-3">
+                    <img src="/uploads/${filePath}" alt="${documentName}" 
+                         class="img-fluid" style="max-height: 60vh;">
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <div class="text-center p-5">
+                    <i class="fas fa-file fa-4x text-muted mb-3"></i>
+                    <h5>Vista previa no disponible</h5>
+                    <p class="text-muted">El archivo ${extension.toUpperCase()} no puede ser previsualizados en el navegador.</p>
+                    <p>Utiliza el botón "Descargar" para ver el contenido del archivo.</p>
+                </div>
+            `;
+        }
+        
+        modal.show();
+    }
+</script>
+
+<!-- Modal para Subir Documento al Proceso -->
+<div class="modal fade" id="modalSubirDocumentoProceso" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form action="/biblioteca/subir" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="proceso_id" value="{{ proceso.id }}">
+                <input type="hidden" name="fecha_proceso" value="{{ proceso.fecha_proceso }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-upload me-2"></i>Subir Documento al Proceso
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Este documento se asociará automáticamente al proceso: <strong>{{ proceso.nombre }}</strong>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nombre_documento_proceso" class="form-label">Nombre del Documento *</label>
+                            <input type="text" class="form-control" id="nombre_documento_proceso" name="nombre_documento" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="tipo_documento_proceso" class="form-label">Tipo de Documento *</label>
+                            <select class="form-select" id="tipo_documento_proceso" name="tipo_documento" required>
+                                <option value="">Seleccionar tipo...</option>
+                                <optgroup label="DOCUMENTOS GENERALES">
+                                    <option value="CARTA DE RESPONSABILIDAD">CARTA DE RESPONSABILIDAD</option>
+                                    <option value="CARTA ANTINARCOTICOS">CARTA ANTINARCÓTICOS</option>
+                                    <option value="ORDEN DE PREDESPACHO">ORDEN DE PREDESPACHO</option>
+                                    <option value="PLANILLA DE CARGUE">PLANILLA DE CARGUE</option>
+                                    <option value="PLANILLA DE TRASLADO DE MERCANCIA A ZONA FRANCA MUISCA">PLANILLA DE TRASLADO DE MERCANCÍA A ZONA FRANCA "MUISCA"</option>
+                                    <option value="FACTURA">FACTURA</option>
+                                    <option value="CEDULA DE CONDUCTOR">CÉDULA DE CONDUCTOR</option>
+                                </optgroup>
+                                <optgroup label="DOCUMENTOS ICA">
+                                    <option value="SOLICITUD FITOSANITARIA">SOLICITUD FITOSANITARIA</option>
+                                    <option value="FACTURA CULTIVO">FACTURA CULTIVO</option>
+                                    <option value="FACTURA ICA">FACTURA ICA</option>
+                                    <option value="CARTA DESVITALIZACION">CARTA DESVITALIZACIÓN</option>
+                                    <option value="CERTIFICADO FUGRAN">CERTIFICADO FUGRAN</option>
+                                    <option value="CERTIFICADO ICA FIRMADO">CERTIFICADO ICA FIRMADO</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="archivo_proceso" class="form-label">Archivo *</label>
+                        <input type="file" class="form-control" id="archivo_proceso" name="archivo" required 
+                               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                        <div class="form-text">
+                            Formatos soportados: PDF, DOC, DOCX, JPG, PNG. Máximo 16MB.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-upload me-2"></i>Subir Documento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .btn, .navbar, .fade-in > .row:last-child {
+            display: none !important;
+        }
+        
+        .card {
+            border: 1px solid #000 !important;
+            box-shadow: none !important;
+            margin-bottom: 1rem !important;
+        }
+        
+        .card-header {
+            background: #f8f9fa !important;
+            color: #000 !important;
+        }
+    }
+    
+    .fade-in {
+        animation: fadeIn 0.5s ease-in;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1, transform: translateY(0); }
+    }
+</style>
+{% endblock %}

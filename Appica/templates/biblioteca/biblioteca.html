@@ -1,0 +1,700 @@
+{% extends "base.html" %}
+
+{% block title %}Biblioteca de Documentos{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado con estadísticas -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-book me-2"></i>Biblioteca de Documentos
+                    </h4>
+                    <div class="btn-group" role="group">
+                        <a href="{{ url_for('subir_documento') }}" class="btn btn-success">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>Subir Documento
+                        </a>
+                        <button class="btn btn-outline-primary" onclick="actualizarBiblioteca()">
+                            <i class="fas fa-sync-alt me-2"></i>Actualizar
+                        </button>
+                        <button class="btn btn-outline-info" onclick="exportarDocumentos()">
+                            <i class="fas fa-download me-2"></i>Exportar
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">Administra y visualiza todos los documentos del sistema</p>
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <div class="border-end">
+                                <h5 class="text-primary mb-1" id="total-documentos">{{ documentos|length }}</h5>
+                                <small class="text-muted">Total</small>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border-end">
+                                <h5 class="text-success mb-1" id="docs-ica">
+                                    {{ documentos|selectattr('tipo_documento', 'match', '.*ICA.*|.*FITOSANITARIA.*')|list|length }}
+                                </h5>
+                                <small class="text-muted">ICA</small>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border-end">
+                                <h5 class="text-info mb-1" id="docs-generales">
+                                    {{ documentos|rejectattr('tipo_documento', 'match', '.*ICA.*|.*FITOSANITARIA.*')|list|length }}
+                                </h5>
+                                <small class="text-muted">Generales</small>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <h5 class="text-warning mb-1" id="docs-mes">
+                                {{ documentos|selectattr('fecha_subida', 'match', moment().format('YYYY-MM') if moment else '')|list|length if moment else '0' }}
+                            </h5>
+                            <small class="text-muted">Este Mes</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <!-- Resumen por Tipo -->
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Resumen por Categoría
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">Documentos ICA</small>
+                            <span class="badge bg-success">{{ documentos|selectattr('tipo_documento', 'match', '.*ICA.*|.*FITOSANITARIA.*')|list|length }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: {% if documentos|length > 0 %}{{ (documentos|selectattr('tipo_documento', 'match', '.*ICA.*|.*FITOSANITARIA.*')|list|length / documentos|length * 100)|round(1) }}%{% else %}0%{% endif %}"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">Documentos Generales</small>
+                            <span class="badge bg-primary">{{ documentos|rejectattr('tipo_documento', 'match', '.*ICA.*|.*FITOSANITARIA.*')|list|length }}</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-primary" style="width: {% if documentos|length > 0 %}{{ (documentos|rejectattr('tipo_documento', 'match', '.*ICA.*|.*FITOSANITARIA.*')|list|length / documentos|length * 100)|round(1) }}%{% else %}0%{% endif %}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros Mejorados -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>Filtros de Búsqueda
+                    </h6>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                            <i class="fas fa-eraser me-1"></i>Limpiar
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="aplicarFiltrosAvanzados()">
+                            <i class="fas fa-cog me-1"></i>Avanzado
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Filtros básicos -->
+                    <form method="GET" action="{{ url_for('biblioteca') }}" class="row g-3" id="formFiltros">
+                        <div class="col-md-3">
+                            <label for="buscarTexto" class="form-label">Buscar</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control" id="buscarTexto" name="buscar" 
+                                       placeholder="Nombre del documento..." onkeyup="filtrarEnTiempoReal()">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="documento" class="form-label">Tipo de Documento</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-folder"></i></span>
+                                <select name="documento" id="documento" class="form-select" onchange="filtrarEnTiempoReal()">
+                                    <option value="">Todos los tipos</option>
+                                    {% for tipo in tipos_documento %}
+                                    <option value="{{ tipo.nombre }}" {% if filtro_documento == tipo.nombre %}selected{% endif %}>
+                                        {{ tipo.nombre }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="proceso" class="form-label">Proceso Asociado</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-project-diagram"></i></span>
+                                <select name="proceso" id="proceso" class="form-select" onchange="filtrarEnTiempoReal()">
+                                    <option value="">Todos los procesos</option>
+                                    {% for proceso in procesos %}
+                                    <option value="{{ proceso.id }}" {% if filtro_proceso == proceso.id|string %}selected{% endif %}>
+                                        {{ proceso.nombre }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="fecha" class="form-label">Fecha del Proceso</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                <input type="date" class="form-control" id="fecha" name="fecha" value="{{ filtro_fecha }}" 
+                                       onchange="filtrarEnTiempoReal()">
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <!-- Filtros rápidos -->
+                    <div class="row mt-3 pt-3 border-top">
+                        <div class="col-12">
+                            <small class="text-muted me-3">Filtros rápidos:</small>
+                            <button class="btn btn-sm btn-outline-success me-2" onclick="filtrarPorCategoria('ICA')">
+                                <i class="fas fa-leaf me-1"></i>Solo ICA
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary me-2" onclick="filtrarPorCategoria('GENERAL')">
+                                <i class="fas fa-file me-1"></i>Generales
+                            </button>
+                            <button class="btn btn-sm btn-outline-info me-2" onclick="filtrarPorFecha('HOY')">
+                                <i class="fas fa-clock me-1"></i>Hoy
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning me-2" onclick="filtrarPorFecha('SEMANA')">
+                                <i class="fas fa-calendar-week me-1"></i>Esta Semana
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Documentos Mejorada -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Lista de Documentos
+                    </h5>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-outline-secondary" onclick="cambiarVista('tarjetas')">
+                            <i class="fas fa-th-large me-1"></i>Tarjetas
+                        </button>
+                        <button class="btn btn-outline-secondary active" onclick="cambiarVista('tabla')">
+                            <i class="fas fa-table me-1"></i>Tabla
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="tablaDocumentos">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="text-center">#</th>
+                                    <th onclick="ordenarTabla('nombre')" style="cursor: pointer;">
+                                        <i class="fas fa-file me-1"></i>Documento
+                                        <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th class="text-center" onclick="ordenarTabla('tipo')" style="cursor: pointer;">
+                                        <i class="fas fa-tags me-1"></i>Tipo
+                                        <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th class="text-center" onclick="ordenarTabla('fecha_proceso')" style="cursor: pointer;">
+                                        <i class="fas fa-calendar me-1"></i>Fecha Proceso
+                                        <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th onclick="ordenarTabla('proceso')" style="cursor: pointer;">
+                                        <i class="fas fa-project-diagram me-1"></i>Proceso
+                                        <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th class="text-center" onclick="ordenarTabla('usuario')" style="cursor: pointer;">
+                                        <i class="fas fa-user me-1"></i>Subido por
+                                        <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th class="text-center" onclick="ordenarTabla('fecha_subida')" style="cursor: pointer;">
+                                        <i class="fas fa-upload me-1"></i>Fecha Subida
+                                        <i class="fas fa-sort text-muted"></i>
+                                    </th>
+                                    <th class="text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for documento in documentos %}
+                                <tr class="documento-fila" 
+                                    data-tipo="{{ documento.tipo_documento }}" 
+                                    data-proceso="{{ documento.proceso_id or 0 }}"
+                                    data-fecha="{{ documento.fecha_proceso or '' }}"
+                                    data-nombre="{{ documento.nombre_documento|lower }}">
+                                    <td class="text-center text-muted">
+                                        <small>#{{ documento.id }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="file-icon me-3">
+                                                {% set extension = documento.nombre_archivo.split('.')[-1].lower() if '.' in documento.nombre_archivo else '' %}
+                                                {% if extension == 'pdf' %}
+                                                    <i class="fas fa-file-pdf fa-2x text-danger"></i>
+                                                {% elif extension in ['doc', 'docx'] %}
+                                                    <i class="fas fa-file-word fa-2x text-primary"></i>
+                                                {% elif extension in ['xls', 'xlsx'] %}
+                                                    <i class="fas fa-file-excel fa-2x text-success"></i>
+                                                {% else %}
+                                                    <i class="fas fa-file fa-2x text-secondary"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <strong class="documento-nombre">{{ documento.nombre_documento }}</strong>
+                                                <br><small class="text-muted">
+                                                    <i class="fas fa-paperclip me-1"></i>{{ documento.nombre_archivo }}
+                                                </small>
+                                                {% if documento.observaciones %}
+                                                <br><small class="text-info">
+                                                    <i class="fas fa-comment me-1"></i>{{ documento.observaciones[:50] }}{% if documento.observaciones|length > 50 %}...{% endif %}
+                                                </small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if 'ICA' in documento.tipo_documento or 'FITOSANITARIA' in documento.tipo_documento %}
+                                        <span class="badge bg-success documento-tipo">{{ documento.tipo_documento }}</span>
+                                        {% else %}
+                                        <span class="badge bg-primary documento-tipo">{{ documento.tipo_documento }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if documento.fecha_proceso %}
+                                        <small class="text-muted">{{ documento.fecha_proceso.strftime('%d/%m/%Y') if documento.fecha_proceso.strftime else documento.fecha_proceso }}</small>
+                                        {% else %}
+                                        <small class="text-muted">N/A</small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="documento-proceso">
+                                        {% if documento.proceso_nombre %}
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-2">
+                                                <i class="fas fa-link text-info"></i>
+                                            </div>
+                                            <div>
+                                                <strong>{{ documento.proceso_nombre }}</strong>
+                                                {% if documento.cliente_nombre %}
+                                                <br><small class="text-muted">{{ documento.cliente_nombre }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted fst-italic">Sin proceso asociado</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if documento.usuario_subida %}
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            <div class="avatar-sm bg-info text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                            <small>{{ documento.usuario_subida }}</small>
+                                        </div>
+                                        {% else %}
+                                        <small class="text-muted">Desconocido</small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if documento.fecha_subida %}
+                                        <small class="text-muted">{{ documento.fecha_subida.strftime('%d/%m/%Y %H:%M') if documento.fecha_subida.strftime else documento.fecha_subida }}</small>
+                                        {% else %}
+                                        <small class="text-muted">N/A</small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button class="btn btn-outline-primary" 
+                                                    onclick="verDocumento('{{ documento.nombre_archivo }}')" 
+                                                    title="Ver documento">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <a href="{{ url_for('descargar_documento', filename=documento.nombre_archivo) }}" 
+                                               class="btn btn-outline-success" title="Descargar">
+                                                <i class="fas fa-download"></i>
+                                            </a>
+                                            <button class="btn btn-outline-info" 
+                                                    onclick="verDetalles({{ documento.id }})" 
+                                                    title="Ver detalles">
+                                                <i class="fas fa-info-circle"></i>
+                                            </button>
+                                            {% if session.user_role in ['ADMINISTRADOR'] or session.username == documento.usuario_subida %}
+                                            <button class="btn btn-outline-danger" 
+                                                    onclick="confirmarEliminar({{ documento.id }}, '{{ documento.nombre_documento }}')" 
+                                                    title="Eliminar">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-5">
+                                        <div class="empty-state">
+                                            <i class="fas fa-folder-open fa-3x mb-3 text-muted"></i>
+                                            <h5>No hay documentos</h5>
+                                            <p>No se encontraron documentos con los filtros aplicados</p>
+                                            <a href="{{ url_for('subir_documento') }}" class="btn btn-success">
+                                                <i class="fas fa-cloud-upload-alt me-2"></i>Subir Primer Documento
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Información adicional -->
+                    {% if documentos %}
+                    <div class="row mt-3 pt-3 border-top">
+                        <div class="col-sm-6">
+                            <small class="text-muted">
+                                Mostrando <strong id="documentosMostrados">{{ documentos|length }}</strong> de {{ documentos|length }} documentos
+                            </small>
+                        </div>
+                        <div class="col-sm-6 text-end">
+                            <small class="text-muted">
+                                Última actualización: <span id="ultimaActualizacion">Ahora</span>
+                            </small>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Ver Detalles -->
+<div class="modal fade" id="modalVerDetalles" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle me-2"></i>Detalles del Documento
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="detallesDocumento">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Confirmar Eliminar -->
+<div class="modal fade" id="modalEliminarDocumento" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Confirmar Eliminación
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <i class="fas fa-file-times fa-3x text-danger mb-3"></i>
+                    <h5>¿Eliminar documento?</h5>
+                    <p>¿Está seguro que desea eliminar el documento <strong id="delete_documento_nombre" class="text-danger"></strong>?</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Esta acción no se puede deshacer.</strong>
+                        El documento se eliminará permanentemente del sistema.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cancelar
+                </button>
+                <button type="button" class="btn btn-danger" onclick="eliminarDocumentoConfirmado()">
+                    <i class="fas fa-trash me-2"></i>Sí, Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Variables globales
+let documentoIdEliminar = null;
+
+// Funciones de filtrado en tiempo real
+function filtrarEnTiempoReal() {
+    const busqueda = document.getElementById('buscarTexto').value.toLowerCase();
+    const tipoFiltro = document.getElementById('documento').value;
+    const procesoFiltro = document.getElementById('proceso').value;
+    const fechaFiltro = document.getElementById('fecha').value;
+    
+    const filas = document.querySelectorAll('.documento-fila');
+    let mostrados = 0;
+    
+    filas.forEach(fila => {
+        const nombre = fila.querySelector('.documento-nombre').textContent.toLowerCase();
+        const tipo = fila.dataset.tipo;
+        const proceso = fila.dataset.proceso;
+        const fecha = fila.dataset.fecha;
+        
+        let mostrar = true;
+        
+        // Filtro de búsqueda
+        if (busqueda && !nombre.includes(busqueda)) {
+            mostrar = false;
+        }
+        
+        // Filtro de tipo
+        if (tipoFiltro && tipo !== tipoFiltro) {
+            mostrar = false;
+        }
+        
+        // Filtro de proceso
+        if (procesoFiltro && proceso !== procesoFiltro) {
+            mostrar = false;
+        }
+        
+        // Filtro de fecha
+        if (fechaFiltro && fecha !== fechaFiltro) {
+            mostrar = false;
+        }
+        
+        fila.style.display = mostrar ? '' : 'none';
+        if (mostrar) mostrados++;
+    });
+    
+    // Actualizar contador
+    const contador = document.getElementById('documentosMostrados');
+    if (contador) {
+        contador.textContent = mostrados;
+    }
+}
+
+// Filtros rápidos
+function filtrarPorCategoria(categoria) {
+    const tipoSelect = document.getElementById('documento');
+    
+    if (categoria === 'ICA') {
+        // Filtrar por documentos ICA
+        const opcionesICA = ['SOLICITUD FITOSANITARIA', 'FACTURA CULTIVO', 'FACTURA ICA', 'CARTA DESVITALIZACION', 'CERTIFICADO FUGRAN', 'CERTIFICADO ICA FIRMADO'];
+        mostrarSoloFilas(fila => opcionesICA.includes(fila.dataset.tipo));
+    } else if (categoria === 'GENERAL') {
+        // Filtrar por documentos generales
+        const opcionesGenerales = ['CARTA DE RESPONSABILIDAD', 'FACTURA', 'ORDEN DE PREDESPACHO', 'PLANILLA DE CARGUE'];
+        mostrarSoloFilas(fila => opcionesGenerales.includes(fila.dataset.tipo));
+    }
+}
+
+function filtrarPorFecha(periodo) {
+    const fechaInput = document.getElementById('fecha');
+    const hoy = new Date();
+    
+    if (periodo === 'HOY') {
+        fechaInput.value = hoy.toISOString().split('T')[0];
+    } else if (periodo === 'SEMANA') {
+        const inicioSemana = new Date(hoy);
+        inicioSemana.setDate(hoy.getDate() - hoy.getDay());
+        fechaInput.value = inicioSemana.toISOString().split('T')[0];
+    }
+    
+    filtrarEnTiempoReal();
+}
+
+function mostrarSoloFilas(condicion) {
+    const filas = document.querySelectorAll('.documento-fila');
+    let mostrados = 0;
+    
+    filas.forEach(fila => {
+        const mostrar = condicion(fila);
+        fila.style.display = mostrar ? '' : 'none';
+        if (mostrar) mostrados++;
+    });
+    
+    document.getElementById('documentosMostrados').textContent = mostrados;
+}
+
+// Funciones de interfaz
+function limpiarFiltros() {
+    document.getElementById('buscarTexto').value = '';
+    document.getElementById('documento').value = '';
+    document.getElementById('proceso').value = '';
+    document.getElementById('fecha').value = '';
+    filtrarEnTiempoReal();
+}
+
+function aplicarFiltrosAvanzados() {
+    alert('Función de filtros avanzados - En desarrollo');
+}
+
+function actualizarBiblioteca() {
+    location.reload();
+}
+
+function exportarDocumentos() {
+    alert('Función de exportación - En desarrollo');
+}
+
+// Funciones de documentos
+function verDocumento(nombreArchivo) {
+    window.open(`/uploads/${nombreArchivo}`, '_blank');
+}
+
+function verDetalles(documentoId) {
+    const modal = new bootstrap.Modal(document.getElementById('modalVerDetalles'));
+    const contenido = document.getElementById('detallesDocumento');
+    
+    // Mostrar loading
+    contenido.innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando detalles del documento...</p>
+        </div>
+    `;
+    
+    modal.show();
+    
+    // Simular carga de detalles
+    setTimeout(() => {
+        const fila = Array.from(document.querySelectorAll('.documento-fila')).find(f => 
+            f.textContent.includes('#' + documentoId)
+        );
+        
+        if (fila) {
+            const nombre = fila.querySelector('.documento-nombre').textContent;
+            const tipo = fila.querySelector('.documento-tipo').textContent;
+            const proceso = fila.querySelector('.documento-proceso').textContent;
+            
+            contenido.innerHTML = `
+                <div class="row">
+                    <div class="col-12 text-center mb-3">
+                        <i class="fas fa-file-alt fa-3x text-primary mb-2"></i>
+                        <h4>${nombre}</h4>
+                    </div>
+                    <div class="col-6">
+                        <strong>ID:</strong>
+                        <p>#${documentoId}</p>
+                    </div>
+                    <div class="col-6">
+                        <strong>Tipo:</strong>
+                        <p><span class="badge bg-primary">${tipo}</span></p>
+                    </div>
+                    <div class="col-12">
+                        <strong>Proceso Asociado:</strong>
+                        <p>${proceso || 'Sin proceso asociado'}</p>
+                    </div>
+                </div>
+            `;
+        }
+    }, 1000);
+}
+
+function confirmarEliminar(documentoId, nombreDocumento) {
+    documentoIdEliminar = documentoId;
+    document.getElementById('delete_documento_nombre').textContent = nombreDocumento;
+    
+    const modal = new bootstrap.Modal(document.getElementById('modalEliminarDocumento'));
+    modal.show();
+}
+
+function eliminarDocumentoConfirmado() {
+    if (documentoIdEliminar) {
+        // Aquí iría la lógica para eliminar el documento
+        alert(`Eliminando documento ID: ${documentoIdEliminar}`);
+        // Cerrar modal
+        bootstrap.Modal.getInstance(document.getElementById('modalEliminarDocumento')).hide();
+        documentoIdEliminar = null;
+    }
+}
+
+// Funciones de ordenación
+function ordenarTabla(columna) {
+    alert(`Ordenar por ${columna} - Función en desarrollo`);
+}
+
+// Función para cambiar vista (placeholder)
+function cambiarVista(tipo) {
+    if (tipo === 'tarjetas') {
+        alert('Vista de tarjetas - En desarrollo');
+    } else {
+        // Ya estamos en vista de tabla
+    }
+}
+
+// CSS personalizado
+const style = document.createElement('style');
+style.textContent = `
+    .avatar-sm {
+        width: 24px;
+        height: 24px;
+        font-size: 10px;
+    }
+    .empty-state {
+        padding: 2rem;
+    }
+    .documento-fila:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+    .file-icon {
+        min-width: 60px;
+    }
+`;
+document.head.appendChild(style);
+
+// Mostrar alertas si hay mensajes flash
+{% if get_flashed_messages() %}
+document.addEventListener('DOMContentLoaded', function() {
+    {% for message in get_flashed_messages() %}
+    showToast('{{ message }}', 'success');
+    {% endfor %}
+});
+
+function showToast(message, type = 'info') {
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : 'success'} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>`;
+    
+    let toastContainer = document.querySelector('.toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container position-fixed top-0 end-0 p-3';
+        document.body.appendChild(toastContainer);
+    }
+    
+    toastContainer.innerHTML = toastHtml;
+    const toast = new bootstrap.Toast(toastContainer.querySelector('.toast'));
+    toast.show();
+}
+{% endif %}
+</script>
+{% endblock %}

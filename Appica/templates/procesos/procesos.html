@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}Procesos - ICA Seguimiento{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-clipboard-list me-2"></i>Gestión de Procesos
+                    </h4>
+                    <a href="{{ url_for('crear_proceso') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Nuevo Proceso
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="filter-container">
+                <h6 class="filter-title">
+                    <i class="fas fa-filter me-2"></i>Filtros por Fecha de Proceso
+                </h6>
+                <div class="row">
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha Desde</label>
+                        <input type="date" class="form-control" id="fecha_desde">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha Hasta</label>
+                        <input type="date" class="form-control" id="fecha_hasta">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" id="filtro_estado">
+                            <option value="">Todos los estados</option>
+                            <option value="EN_PROCESO">En Proceso</option>
+                            <option value="COMPLETADO">Completado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-outline-primary me-2" onclick="aplicarFiltros()">
+                            <i class="fas fa-search me-1"></i>Filtrar
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                            <i class="fas fa-times me-1"></i>Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Procesos -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {% if procesos %}
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="procesosTable">
+                                <thead>
+                                    <tr>
+                                        <th>Proceso</th>
+                                        <th>Fecha Proceso</th>
+                                        <th>Creador</th>
+                                        <th>Estado</th>
+                                        <th>Fecha Creación</th>
+                                        <th>Progreso</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for proceso in procesos %}
+                                    <tr data-fecha="{{ proceso.fecha_proceso }}" data-estado="{{ proceso.estado }}">
+                                        <td>
+                                            <div class="fw-bold">{{ proceso.nombre }}</div>
+                                        </td>
+                                        <td>{{ proceso.fecha_proceso }}</td>
+                                        <td>
+                                            <small class="text-muted">{{ proceso.usuario_creador_nombre or 'N/A' }}</small>
+                                        </td>
+                                        <td>
+                                            {% if proceso.estado == 'COMPLETADO' %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check me-1"></i>Completado
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-warning">
+                                                    <i class="fas fa-clock me-1"></i>En Proceso
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td> {{ proceso.fecha_creacion.strftime('%Y-%m-%d %H:%M:%S') if proceso.fecha_creacion else 'N/A' }}</td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                {% set progreso = 0 %}
+                                                {% if proceso.estado == 'COMPLETADO' %}
+                                                    {% set progreso = 100 %}
+                                                {% else %}
+                                                    {% set progreso = 25 %}
+                                                {% endif %}
+                                                <div class="progress-bar {% if proceso.estado == 'COMPLETADO' %}bg-success{% else %}bg-info{% endif %}" 
+                                                     role="progressbar" 
+                                                     style="width: {{ progreso }}%"
+                                                     aria-valuenow="{{ progreso }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ progreso }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <a href="{{ url_for('ver_proceso', proceso_id=proceso.id) }}" 
+                                                   class="btn btn-sm btn-outline-info" 
+                                                   data-bs-toggle="tooltip" 
+                                                   title="Ver proceso">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                {% if proceso.estado != 'COMPLETADO' %}
+                                                <a href="{{ url_for('editar_proceso', proceso_id=proceso.id) }}" 
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   data-bs-toggle="tooltip" 
+                                                   title="Editar proceso">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                {% endif %}
+                                                {% if session.rol == 'ADMINISTRADOR' %}
+                                                <form method="POST" 
+                                                      action="{{ url_for('eliminar_proceso', proceso_id=proceso.id) }}" 
+                                                      class="d-inline" 
+                                                      onsubmit="return confirmDelete('¿Está seguro de eliminar este proceso? Esta acción no se puede deshacer.')">
+                                                    <button type="submit" 
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            data-bs-toggle="tooltip" 
+                                                            title="Eliminar proceso">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No hay procesos registrados</h5>
+                            <p class="text-muted">Comience creando su primer proceso de seguimiento.</p>
+                            <a href="{{ url_for('crear_proceso') }}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Crear Primer Proceso
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas de Procesos -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Estadísticas de Procesos
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="p-3 border rounded">
+                                <h4 class="text-primary">{{ procesos|selectattr('estado', 'equalto', 'EN_PROCESO')|list|length }}</h4>
+                                <p class="text-muted mb-0">En Proceso</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3 border rounded">
+                                <h4 class="text-success">{{ procesos|selectattr('estado', 'equalto', 'COMPLETADO')|list|length }}</h4>
+                                <p class="text-muted mb-0">Completados</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3 border rounded">
+                                <h4 class="text-info">{{ procesos|length }}</h4>
+                                <p class="text-muted mb-0">Total</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="p-3 border rounded">
+                                <h4 class="text-warning">
+                                    {% if procesos|length > 0 %}
+                                        {{ ((procesos|selectattr('estado', 'equalto', 'COMPLETADO')|list|length / procesos|length) * 100)|round|int }}%
+                                    {% else %}
+                                        0%
+                                    {% endif %}
+                                </h4>
+                                <p class="text-muted mb-0">Tasa Completados</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function aplicarFiltros() {
+        const fechaDesde = document.getElementById('fecha_desde').value;
+        const fechaHasta = document.getElementById('fecha_hasta').value;
+        const estado = document.getElementById('filtro_estado').value;
+        
+        const filas = document.querySelectorAll('#procesosTable tbody tr');
+        
+        filas.forEach(fila => {
+            const fechaProceso = fila.dataset.fecha;
+            const estadoProceso = fila.dataset.estado;
+            
+            let mostrar = true;
+            
+            // Filtro por fecha desde
+            if (fechaDesde && fechaProceso < fechaDesde) {
+                mostrar = false;
+            }
+            
+            // Filtro por fecha hasta
+            if (fechaHasta && fechaProceso > fechaHasta) {
+                mostrar = false;
+            }
+            
+            // Filtro por estado
+            if (estado && estadoProceso !== estado) {
+                mostrar = false;
+            }
+            
+            fila.style.display = mostrar ? '' : 'none';
+        });
+        
+        showToast('Filtros aplicados correctamente', 'success');
+    }
+    
+    function limpiarFiltros() {
+        document.getElementById('fecha_desde').value = '';
+        document.getElementById('fecha_hasta').value = '';
+        document.getElementById('filtro_estado').value = '';
+        
+        const filas = document.querySelectorAll('#procesosTable tbody tr');
+        filas.forEach(fila => {
+            fila.style.display = '';
+        });
+        
+        showToast('Filtros limpiados', 'info');
+    }
+    
+    // Configurar fecha actual por defecto
+    document.addEventListener('DOMContentLoaded', function() {
+        const fechaHoy = new Date().toISOString().split('T')[0];
+        document.getElementById('fecha_hasta').value = fechaHoy;
+        
+        // Fecha desde hace un mes
+        const fechaDesde = new Date();
+        fechaDesde.setMonth(fechaDesde.getMonth() - 1);
+        document.getElementById('fecha_desde').value = fechaDesde.toISOString().split('T')[0];
+    });
+</script>
+{% endblock %}
